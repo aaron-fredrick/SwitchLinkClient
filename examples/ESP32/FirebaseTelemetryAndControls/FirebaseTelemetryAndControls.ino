@@ -14,6 +14,7 @@ float voltage = 230.0f;
 bool relayState = false;
 bool reportedReady = false;
 char lastPrintedError[128] = { 0 };
+uint32_t lastSampleMs = 0;
 
 void setup() {
     Serial.begin(115200);
@@ -67,6 +68,14 @@ void setup() {
 void loop() {
     // Required: services authentication, async requests, sensor writes and control polling.
     switchlink.loop();
+
+    // Simulated telemetry so the example visibly changes in the SwitchLink app.
+    const uint32_t now = millis();
+    if (static_cast<uint32_t>(now - lastSampleMs) >= 1000) {
+        lastSampleMs = now;
+        voltage += 0.1f;
+        if (voltage > 240.0f) voltage = 230.0f;
+    }
 
     if (switchlink.isConnected() && !reportedReady) {
         reportedReady = true;
