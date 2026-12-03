@@ -22,7 +22,8 @@ enum class SwitchLinkValueType : uint8_t {
     Int64,
     UInt64,
     Float,
-    Double
+    Double,
+    StringValue
 };
 
 union SwitchLinkValue {
@@ -72,6 +73,8 @@ public:
     template <typename T>
     typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorBuilder&>::type
     add(const char* name, const T& value);
+
+    SwitchLinkSensorBuilder& addString(const char* name, const char* initialValue = "") { client_->addStringSensor(name, initialValue); return *this; }
 
     template <typename Getter>
     typename std::enable_if<
@@ -187,6 +190,8 @@ public:
     bool lastSensorRegistrationSucceeded() const;
     bool sensorInfo(size_t index, SwitchLinkSensorInfo& info) const;
     bool readSensor(size_t index, SwitchLinkValue& value) const;
+    bool readSensorString(size_t index, char* destination, size_t capacity) const;
+    bool setSensorStringValue(const char* name, const char* value);
 
     // Set the current value of a sensor registered with nullptr.
     template <typename T>
@@ -234,6 +239,7 @@ private:
         SwitchLinkSensorInfo info;
         const void* reference;
         SwitchLinkValue manualValue;
+        char stringValue[64];
         bool usesManualValue;
         bool hasManualValue;
         void (*readReference)(const void*, SwitchLinkValue&);
@@ -257,6 +263,7 @@ private:
     template <typename T, typename Callback> static void invokeControlCallback(void* callback, const SwitchLinkValue& value);
     bool addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&), const SwitchLinkValue& initialValue);
     bool setManualSensorValue(const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value);
+    bool addStringSensor(const char* name, const char* initialValue);
     static bool convertSensorValue(SwitchLinkValueType sourceType, const SwitchLinkValue& source,
                                    SwitchLinkValueType targetType, SwitchLinkValue& target);
     bool getManualControlValue(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const;
