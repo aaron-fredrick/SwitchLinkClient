@@ -136,6 +136,7 @@ public:
     SwitchLinkFirebaseBuilder& email(const char* value);
     SwitchLinkFirebaseBuilder& password(const char* value);
     SwitchLinkFirebaseBuilder& client(Client& networkClient);
+    SwitchLinkFirebaseBuilder& streamClient(Client& networkClient);
 
 private:
     friend class SwitchLinkClient;
@@ -262,6 +263,7 @@ private:
     bool controlInitialValue(size_t index, SwitchLinkValue& value) const;
     bool setFirebaseString(char* destination, size_t capacity, const char* value, uint8_t fieldMask);
     void setFirebaseNetworkClient(Client& networkClient);
+    void setFirebaseStreamClient(Client& networkClient);
 
     bool addReferenceSensor(const char* name, const void* reference,
                             SwitchLinkValueType type,
@@ -289,6 +291,7 @@ private:
     char firebaseEmail_[FIREBASE_EMAIL_CAPACITY];
     char firebasePassword_[FIREBASE_PASSWORD_CAPACITY];
     Client* firebaseNetworkClient_;
+    Client* firebaseStreamClient_;
     SwitchLinkFirebaseBackend* firebaseBackend_;
     uint8_t firebaseConfigMask_;
     bool lastFirebaseConfigurationSucceeded_;
