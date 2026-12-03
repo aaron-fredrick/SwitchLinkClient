@@ -168,11 +168,6 @@ bool SwitchLinkClient::applyControlValue(size_t index, const SwitchLinkValue& va
     return false;
 }
 
-bool SwitchLinkClient::addReferenceControl(const char* name, void* reference, SwitchLinkValueType type, void (*writer)(void*, const SwitchLinkValue&)) {
-    SwitchLinkValue initialValue;
-    return addControlEntry(name, type, reference, writer, 0, initialValue);
-}
-
 bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&), const SwitchLinkValue& initialValue) {
     lastControlRegistrationSucceeded_ = false;
     if (name == 0 || name[0] == '\0' || strlen(name) > MAX_CONTROL_NAME_LENGTH || controlCount_ >= MAX_CONTROLS) return false;
