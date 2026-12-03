@@ -194,6 +194,7 @@ public:
     bool sensorInfo(size_t index, SwitchLinkSensorInfo& info) const;
     bool readSensor(size_t index, SwitchLinkValue& value) const;
     bool readSensorString(size_t index, char* destination, size_t capacity) const;
+    bool getSensorStringValue(const char* name, char* destination, size_t capacity) const;
     SwitchLinkSensorValue getSensorValue(const char* name) const;
 
     template <typename T>
