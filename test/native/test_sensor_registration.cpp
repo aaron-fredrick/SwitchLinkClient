@@ -34,8 +34,8 @@ int main() {
         .databaseUrl("https://example-default-rtdb.firebaseio.com")
         .email("device@example.com")
         .password("");
-    invalidFirebaseConfig.firebase().client(invalidNetworkClient);
     assert(!invalidFirebaseConfig.lastFirebaseConfigurationSucceeded());
+    invalidFirebaseConfig.firebase().client(invalidNetworkClient);
     assert(!invalidFirebaseConfig.firebaseConfigurationComplete());
     assert(!invalidFirebaseConfig.connect());
 
