@@ -1,12 +1,18 @@
 #include "SwitchLinkClient.h"
+#include "detail/FirebaseBackend.h"
+#include <new>
 
 SwitchLinkClient::SwitchLinkClient()
     : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false),
-      firebaseNetworkClient_(0), firebaseConfigMask_(0), lastFirebaseConfigurationSucceeded_(false) {
+      firebaseNetworkClient_(0), firebaseBackend_(0), firebaseConfigMask_(0), lastFirebaseConfigurationSucceeded_(false) {
     firebaseApiKey_[0] = '\0';
     firebaseDatabaseUrl_[0] = '\0';
     firebaseEmail_[0] = '\0';
     firebasePassword_[0] = '\0';
+}
+
+SwitchLinkClient::~SwitchLinkClient() {
+    delete firebaseBackend_;
 }
 
 SwitchLinkClient& SwitchLinkClient::begin(const char* deviceName) {
@@ -20,13 +26,24 @@ SwitchLinkSensorBuilder SwitchLinkClient::sensors() { return SwitchLinkSensorBui
 SwitchLinkControlBuilder SwitchLinkClient::controls() { return SwitchLinkControlBuilder(*this); }
 
 void SwitchLinkClient::loop() {
-    // Firebase/network processing will be added in the backend implementation.
+    if (firebaseBackend_ != 0) firebaseBackend_->loop();
 }
 
 bool SwitchLinkClient::connect() {
-    // Configuration validation only. Firebase transport is implemented in a later backend step.
-    return deviceName_ != 0 && deviceName_[0] != '\0' &&
-           firebaseConfigMask_ == 0x0F && firebaseNetworkClient_ != 0;
+    if (deviceName_ == 0 || deviceName_[0] == '\0' ||
+        firebaseConfigMask_ != 0x0F || firebaseNetworkClient_ == 0) return false;
+    if (firebaseBackend_ != 0) return true;
+
+    firebaseBackend_ = new (std::nothrow) SwitchLinkFirebaseBackend(
+        *this, *firebaseNetworkClient_, firebaseApiKey_, firebaseDatabaseUrl_,
+        firebaseEmail_, firebasePassword_);
+    if (firebaseBackend_ == 0) return false;
+    firebaseBackend_->begin();
+    return true;
+}
+
+bool SwitchLinkClient::isConnected() const {
+    return firebaseBackend_ != 0 && firebaseBackend_->ready();
 }
 
 bool SwitchLinkClient::lastFirebaseConfigurationSucceeded() const {
