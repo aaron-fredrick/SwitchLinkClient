@@ -55,7 +55,7 @@ int main() {
 
     client.sensors().add("invalid/name", voltage);
     assert(!client.lastSensorRegistrationSucceeded());
-    assert(client.sensorCount() == 4);
+    assert(client.sensorCount() == 5);
 
     SwitchLinkClient capacityTest;
     capacityTest.begin("capacityTest");
