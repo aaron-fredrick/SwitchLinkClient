@@ -149,6 +149,42 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
     return false;
 }
 
+bool SwitchLinkClient::readSensorString(size_t index, char* destination, size_t capacity) const {
+    if (index >= sensorCount_ || destination == 0 || capacity == 0 ||
+        sensors_[index].info.type != SwitchLinkValueType::StringValue) return false;
+    const size_t length = strlen(sensors_[index].stringValue);
+    if (length >= capacity) return false;
+    memcpy(destination, sensors_[index].stringValue, length + 1);
+    return true;
+}
+
+bool SwitchLinkClient::setSensorStringValue(const char* name, const char* value) {
+    if (name == 0 || value == 0) return false;
+    const size_t length = strlen(value);
+    if (length >= sizeof(SensorEntry::stringValue)) return false;
+    for (size_t i = 0; i < sensorCount_; ++i) {
+        SensorEntry& entry = sensors_[i];
+        if (strcmp(entry.info.name, name) != 0) continue;
+        if (entry.info.type != SwitchLinkValueType::StringValue || !entry.usesManualValue) return false;
+        memcpy(entry.stringValue, value, length + 1);
+        entry.hasManualValue = true;
+        return true;
+    }
+    return false;
+}
+
+bool SwitchLinkClient::addStringSensor(const char* name, const char* initialValue) {
+    if (initialValue == 0 || strlen(initialValue) >= sizeof(SensorEntry::stringValue)) {
+        lastSensorRegistrationSucceeded_ = false;
+        return false;
+    }
+    if (!addSensorEntry(name, SwitchLinkValueType::StringValue, 0, 0, 0, 0)) return false;
+    SensorEntry& entry = sensors_[sensorCount_ - 1];
+    memcpy(entry.stringValue, initialValue, strlen(initialValue) + 1);
+    entry.hasManualValue = true;
+    return true;
+}
+
 size_t SwitchLinkClient::controlCount() const { return controlCount_; }
 bool SwitchLinkClient::lastControlRegistrationSucceeded() const { return lastControlRegistrationSucceeded_; }
 
@@ -234,6 +270,7 @@ bool SwitchLinkClient::addSensorEntry(const char* name, SwitchLinkValueType type
     entry.info.type = type;
     entry.reference = reference;
     entry.manualValue = SwitchLinkValue();
+    entry.stringValue[0] = '\0';
     entry.usesManualValue = reference == 0 && readReference == 0 && getter == 0 && readGetter == 0;
     entry.hasManualValue = entry.usesManualValue;
     entry.readReference = readReference;
