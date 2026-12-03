@@ -221,3 +221,15 @@ SwitchLinkControlValue::operator T() const {
     }
     return T();
 }
+
+
+template <typename T>
+typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlValue>::type
+SwitchLinkClient::getControlValue(const char* name) const {
+    typedef typename std::remove_cv<T>::type ValueT;
+    SwitchLinkValue value;
+    SwitchLinkValueType registeredType = SwitchLinkValueType::Boolean;
+    const bool found = getManualControlValue(name, value, registeredType);
+    const bool typeMatches = found && registeredType == valueType<ValueT>();
+    return SwitchLinkControlValue(value, registeredType, typeMatches);
+}
