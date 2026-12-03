@@ -159,8 +159,13 @@ public:
     typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
     setSensorValue(const char* name, T value);
 
-    // Return a typed conversion proxy for the latest value received by a manual control.
+    // Return a proxy whose type is inferred from the destination variable.
     SwitchLinkControlValue getControlValue(const char* name) const;
+
+    // Return a proxy validated against an explicitly requested arithmetic type.
+    template <typename T>
+    typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlValue>::type
+    getControlValue(const char* name) const;
     size_t controlCount() const;
     bool controlInfo(size_t index, SwitchLinkControlInfo& info) const;
     bool applyControlValue(size_t index, const SwitchLinkValue& value);
