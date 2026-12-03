@@ -4,15 +4,32 @@ This project has two separate build environments. Run the GPIO pre-test first
 to verify the LED and wiring independently of Wi-Fi and Firebase. Then build
 the main firmware to verify the SwitchLink boolean control.
 
+## Running PlatformIO from any directory
+
+Use the included `pio.ps1` wrapper. It sets the PlatformIO project directory
+to this example's location, so the current PowerShell working directory does
+not matter:
+
+```powershell
+& "C:\path\to\SwitchLinkClient\examples\ESP32\FirebaseTelemetryAndControls\pio.ps1" run -e esp32dev_led_pretest
+& "C:\path\to\SwitchLinkClient\examples\ESP32\FirebaseTelemetryAndControls\pio.ps1" run -e esp32dev
+```
+
+You can also run PlatformIO directly from the repository root:
+
+```powershell
+pio -d examples/ESP32/FirebaseTelemetryAndControls run -e esp32dev
+```
+
 ## 1. GPIO pre-test (no Firebase)
 
 Connect the LED (with a suitable series resistor) to GPIO13 and GND, or use
 the board's LED only if it is actually wired to GPIO13.
 
-```sh
-pio run -e esp32dev_led_pretest
-pio run -e esp32dev_led_pretest -t upload
-pio device monitor
+```powershell
+& ".\pio.ps1" run -e esp32dev_led_pretest
+& ".\pio.ps1" run -e esp32dev_led_pretest -t upload
+& ".\pio.ps1" device monitor -b 115200
 ```
 
 The LED should blink at 500 ms intervals. This environment compiles only
@@ -27,10 +44,10 @@ The LED should blink at 500 ms intervals. This environment compiles only
    RTDB rules to permit the device account to read its device data.
 4. Build and upload the main environment:
 
-```sh
-pio run -e esp32dev
-pio run -e esp32dev -t upload
-pio device monitor
+```powershell
+& ".\pio.ps1" run -e esp32dev
+& ".\pio.ps1" run -e esp32dev -t upload
+& ".\pio.ps1" device monitor -b 115200
 ```
 
 The firmware registers one boolean callback control named `led`. On first
@@ -39,9 +56,9 @@ If it is missing, the library creates it with the Boolean default `false`.
 If it already exists, its value is preserved and applied.
 
 After the device connects, change `r_led` in the SwitchLink app or Firebase
-Realtime Database to JSON boolean `true` to drive GPIO13 HIGH, or `false` to
-drive it LOW. Do not enter the strings `"true"` or `"false"`; they must be
-JSON booleans. You do not need to create the JSON path manually.
+Realtime Database to JSON boolean `true` to drive GPIO13 HIGH, or `false`
+to drive it LOW. Do not enter the strings `"true"` or `"false"`; they must
+be JSON booleans. You do not need to create the JSON path manually.
 
 The main firmware calls `switchlink.loop()` continuously to service Firebase
 authentication and control polling. Serial output reports authentication and
@@ -50,8 +67,11 @@ Firebase errors.
 ## Notes
 
 - Default board: ESP32 Dev Module (`esp32dev`), monitor: 115200 baud.
-- The main environment resolves SwitchLinkClient from the repository root and
-  pins Mobizt FirebaseClient to 2.2.13.
+- SwitchLinkClient is linked from the repository root using PlatformIO's
+  local-folder symbolic-link dependency. FirebaseClient 2.2.13 is declared
+  in the library manifest and resolved as a transitive dependency.
 - The pre-test deliberately has no Firebase dependency.
+- On Windows, symbolic-link creation may require Windows Developer Mode or
+  an elevated terminal, depending on local security policy.
 - `setInsecure()` is for initial development only; configure TLS certificate
   validation before production use.
