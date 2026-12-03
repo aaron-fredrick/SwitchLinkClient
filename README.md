@@ -2,7 +2,7 @@
 
 An open-source C++ client library for connecting embedded devices to the ThingsInNet SwitchLink mobile application through Firebase Realtime Database.
 
-> **Status:** Initial project scaffold. The API is being designed; the examples below describe the intended API and are not yet compilable against the current scaffold.
+> **Status:** Early development. The sensor-registration API is implemented locally; Firebase authentication, network transport, telemetry publishing and control handling are not implemented yet.
 
 ## Goals
 
@@ -58,7 +58,7 @@ Reference: [SwitchLink Setup Tutorial](https://switchlink.thingsinnet.com/tutori
 
 Sensors are values produced by the device and published to Firebase for display in the SwitchLink app. Every sensor registration uses the **`w_`** prefix internally.
 
-The intended API supports three registration forms. They are alternatives; use the one that best fits how the application obtains the reading.
+The sensor builder currently implements three registration forms. They are alternatives; use the one that best fits how the application obtains the reading.
 
 ### 1. Register a variable
 
@@ -94,6 +94,7 @@ switchlink
 - The library calls the getter when it needs the current value for publication.
 - The return type determines the value type.
 - The getter should be quick and non-blocking. Perform slow sensor conversions or bus transactions elsewhere and return the most recently acquired reading.
+- The current implementation accepts ordinary function pointers and non-capturing lambdas. Capturing lambdas are not supported by this allocation-free callback form.
 
 Use this when the value is calculated or obtained through an existing function rather than stored in a directly accessible variable.
 
@@ -145,7 +146,7 @@ The library listens for `r_relay` and invokes the callback when a new boolean co
 
 ## Intended end-to-end API shape
 
-The following combines the configuration concepts. It is an API design example, not yet a complete implementation:
+The following combines the implemented sensor-registration API with planned configuration and control APIs. Only the sensor registration calls are currently implemented:
 
 ```cpp
 #include <SwitchLinkClient.h>
@@ -183,7 +184,13 @@ void loop() {
 }
 ```
 
-The final API may adjust chaining boundaries to keep builder lifetimes and ownership clear. Labels and units are local registration metadata unless SwitchLink is confirmed to consume a documented metadata format.
+The builder API is still evolving. Labels and units are local registration metadata unless SwitchLink is confirmed to consume a documented metadata format.
+
+### Current implementation boundary
+
+Implemented: `begin()`, `sensors()`, all three sensor `.add()` forms, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` Firebase keys, type metadata and reading the current registered value locally.
+
+Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, controls/`r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
 
 ## Planned structure
 
