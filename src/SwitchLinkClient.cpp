@@ -7,7 +7,7 @@
 
 SwitchLinkClient::SwitchLinkClient()
     : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false),
-      firebaseNetworkClient_(0), firebaseBackend_(0), firebaseConfigMask_(0), lastFirebaseConfigurationSucceeded_(false) {
+      firebaseNetworkClient_(0), firebaseStreamClient_(0), firebaseBackend_(0), firebaseConfigMask_(0), lastFirebaseConfigurationSucceeded_(false) {
     firebaseApiKey_[0] = '\0';
     firebaseDatabaseUrl_[0] = '\0';
     firebaseEmail_[0] = '\0';
@@ -38,7 +38,7 @@ bool SwitchLinkClient::connect() {
     if (firebaseBackend_ != 0) return true;
 
     firebaseBackend_ = new (std::nothrow) SwitchLinkFirebaseBackend(
-        *this, *firebaseNetworkClient_, firebaseApiKey_, firebaseDatabaseUrl_,
+        *this, *firebaseNetworkClient_, firebaseStreamClient_, firebaseApiKey_, firebaseDatabaseUrl_,
         firebaseEmail_, firebasePassword_);
     if (firebaseBackend_ == 0) return false;
     firebaseBackend_->begin();
@@ -87,6 +87,10 @@ void SwitchLinkClient::setFirebaseNetworkClient(Client& networkClient) {
     if (firebaseBackend_ == 0) firebaseNetworkClient_ = &networkClient;
 }
 
+void SwitchLinkClient::setFirebaseStreamClient(Client& networkClient) {
+    if (firebaseBackend_ == 0) firebaseStreamClient_ = &networkClient;
+}
+
 SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::apiKey(const char* value) {
     client_->setFirebaseString(client_->firebaseApiKey_, SwitchLinkClient::FIREBASE_API_KEY_CAPACITY, value, 0x01);
     return *this;
@@ -109,6 +113,11 @@ SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::password(const char* value
 
 SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::client(Client& networkClient) {
     client_->setFirebaseNetworkClient(networkClient);
+    return *this;
+}
+
+SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::streamClient(Client& networkClient) {
+    client_->setFirebaseStreamClient(networkClient);
     return *this;
 }
 
