@@ -8,6 +8,9 @@
 static const uint8_t LED_PIN = 13;
 
 WiFiClientSecure firebaseNetworkClient;
+#ifdef SWITCHLINK_USE_SSE
+WiFiClientSecure firebaseStreamClient;
+#endif
 SwitchLinkClient switchlink;
 
 bool reportedReady = false;
@@ -30,6 +33,9 @@ void setup() {
 
     // Development convenience only. Configure certificate validation for production.
     firebaseNetworkClient.setInsecure();
+#ifdef SWITCHLINK_USE_SSE
+    firebaseStreamClient.setInsecure();
+#endif
 
     switchlink.begin("devicePowerMonitor");
     switchlink.firebase()
@@ -37,12 +43,18 @@ void setup() {
         .databaseUrl(FIREBASE_DATABASE_URL)
         .email(FIREBASE_DEVICE_EMAIL)
         .password(FIREBASE_DEVICE_PASSWORD)
-        .client(firebaseNetworkClient);
+        .client(firebaseNetworkClient)
+#ifdef SWITCHLINK_USE_SSE
+        .streamClient(firebaseStreamClient)
+#endif
+        ;
 
     // Firebase: /devicePowerMonitor/data/r_led
     // Set this value to true or false in the SwitchLink app / RTDB.
     switchlink.controls().add<bool>("led", [](bool enabled) {
         digitalWrite(LED_PIN, enabled ? HIGH : LOW);
+        Serial.print("[CONTROL] led: ");
+        Serial.println(enabled ? "ON" : "OFF");
     });
 
     if (!switchlink.connect()) {
@@ -53,7 +65,7 @@ void setup() {
 }
 
 void loop() {
-    // Services authentication and polls the r_led control.
+    // Services Firebase authentication, telemetry and the selected control transport.
     switchlink.loop();
 
     if (switchlink.isConnected() && !reportedReady) {
