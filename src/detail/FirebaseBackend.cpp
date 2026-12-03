@@ -121,6 +121,14 @@ void SwitchLinkFirebaseBackend::publishSensor(size_t index) {
     if (!owner_.sensorInfo(index, info) || !owner_.readSensor(index, value)) return;
 
     const String path = String("/") + owner_.deviceName() + "/data/" + info.firebaseKey;
+    if (info.type == SwitchLinkValueType::StringValue) {
+        char textValue[64];
+        if (!owner_.readSensorString(index, textValue, sizeof(textValue))) return;
+        database_.set<String>(asyncClient_, path, String(textValue), sensorResults_[index]);
+        sensorPending_[index] = true;
+        return;
+    }
+
     switch (info.type) {
         case SwitchLinkValueType::Boolean:
             database_.set<bool>(asyncClient_, path, value.booleanValue, sensorResults_[index]);
