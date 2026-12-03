@@ -31,6 +31,11 @@ SwitchLinkClient& SwitchLinkClient::begin(const char* deviceName) {
 SwitchLinkFirebaseBuilder SwitchLinkClient::firebase() { return SwitchLinkFirebaseBuilder(*this); }
 
 SwitchLinkSensorBuilder SwitchLinkClient::sensors() { return SwitchLinkSensorBuilder(*this); }
+
+SwitchLinkSensorBuilder& SwitchLinkSensorBuilder::addString(const char* name, const char* initialValue) {
+    client_->addStringSensor(name, initialValue);
+    return *this;
+}
 SwitchLinkControlBuilder SwitchLinkClient::controls() { return SwitchLinkControlBuilder(*this); }
 
 void SwitchLinkClient::loop() {
