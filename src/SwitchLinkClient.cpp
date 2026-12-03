@@ -46,6 +46,10 @@ bool SwitchLinkClient::isConnected() {
     return firebaseBackend_ != 0 && firebaseBackend_->ready();
 }
 
+const char* SwitchLinkClient::firebaseError() const {
+    return firebaseBackend_ != 0 ? firebaseBackend_->lastError() : "Firebase backend has not been started";
+}
+
 bool SwitchLinkClient::lastFirebaseConfigurationSucceeded() const {
     return lastFirebaseConfigurationSucceeded_;
 }
