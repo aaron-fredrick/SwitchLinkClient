@@ -27,16 +27,32 @@ See the FirebaseClient [supported devices and installation notes](https://github
 
 ## SwitchLink data convention
 
-The SwitchLink tutorial describes the device data path as:
+The SwitchLink tutorial uses the device data path:
 
 `/<device-name>/data/`
 
-The variable prefixes distinguish data direction. The current online tutorial text describes:
+The prefixes identify the direction of data flow:
 
-- `w_`: device writes values for the app to display.
-- `r_`: app writes values for the device to read.
+- **`w_` — device writes:** the device publishes telemetry to Firebase, which the app displays as read-only values.
+- **`r_` — app writes:** the app writes control values to Firebase, which the device reads and applies.
 
-The tutorial's wording has historically been inconsistent across sections, so the prefix mapping will be verified against the current sample firmware and app before the protocol is frozen. Do not treat this mapping as final until that verification is complete.
+Example:
+
+```json
+{
+  "devicePowerMonitor": {
+    "data": {
+      "w_voltage": 230.4,
+      "w_current": 2.1,
+      "r_relay": true
+    }
+  }
+}
+```
+
+In the public API, use semantic names such as `voltage` and `relay`. The library adds the appropriate prefix and device path internally. Application code should not need to construct Firebase paths or prefixes manually.
+
+Reference: [SwitchLink Setup Tutorial](https://switchlink.thingsinnet.com/tutorial/).
 
 ## Intended API shape
 
@@ -63,11 +79,11 @@ void setup() {
             .email(FIREBASE_USER_EMAIL)
             .password(FIREBASE_USER_PASSWORD)
         .sensors()
-            .add("voltage", voltage)
+            .add("voltage", voltage)       // Publishes as w_voltage
             .label("Line Voltage")
             .unit("V")
         .controls()
-            .add<bool>("relay", onRelayCommand)
+            .add<bool>("relay", onRelayCommand) // Receives as r_relay
         .connect();
 }
 

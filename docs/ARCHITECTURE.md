@@ -12,8 +12,8 @@ Device data is stored below `/<device-name>/data/`.
 
 | Prefix | Direction | Meaning |
 |---|---|---|
-| `r_` | Device → Firebase → App | Read-only telemetry |
-| `w_` | App → Firebase → Device | Writable controls |
+| `w_` | Device → Firebase → App | Device-published telemetry (read-only in the app) |
+| `r_` | App → Firebase → Device | App-written controls (read by the device) |
 
 Example:
 
@@ -21,9 +21,9 @@ Example:
 {
   "devicePowerMonitor": {
     "data": {
-      "r_voltage": 230.4,
-      "r_current": 2.1,
-      "w_relay": true
+      "w_voltage": 230.4,
+      "w_current": 2.1,
+      "r_relay": true
     }
   }
 }
@@ -36,6 +36,8 @@ SwitchLink allows users to assign display names and units in the app. Do not inv
 ## API principles
 
 - Fluent builder/configuration API.
+- Sensor registrations publish values using the `w_` prefix.
+- Control registrations receive values using the `r_` prefix.
 - Infer supported scalar types from sensor references.
 - Use explicit types for control callbacks where inference is ambiguous.
 - Separate sensor and control registration.
@@ -49,7 +51,7 @@ SwitchLink allows users to assign display names and units in the app. Do not inv
 
 FirebaseClient-specific code belongs behind an internal backend interface. The application supplies network/TLS client instances, following FirebaseClient 2.x's network-independent design.
 
-The initial RTDB backend is planned to use `FirebaseApp`, `UserAuth`, `RealtimeDatabase`, a request client, and a dedicated stream client for SSE. A stream rooted at `/<device-name>/data` can dispatch changes to registered `w_` controls, subject to validation against FirebaseClient stream behavior.
+The initial RTDB backend is planned to use `FirebaseApp`, `UserAuth`, `RealtimeDatabase`, a request client, and a dedicated stream client for SSE. A stream rooted at `/<device-name>/data` can dispatch changes to registered `r_` controls, subject to validation against FirebaseClient stream behavior.
 
 Polling may be added as a non-blocking fallback if a target cannot sustain SSE.
 
