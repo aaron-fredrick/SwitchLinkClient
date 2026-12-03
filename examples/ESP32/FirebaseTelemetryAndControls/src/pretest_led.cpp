@@ -1,16 +1,25 @@
+
 #include <Arduino.h>
 
-// Standalone GPIO check. This file is selected only by env:esp32dev_led_pretest.
 static const uint8_t LED_PIN = 13;
 
-void setup() {
-    Serial.begin(115200);
-    pinMode(LED_PIN, OUTPUT);
+void setup()
+{
+	Serial.begin(115200);
+
+	pinMode(LED_PIN, OUTPUT);
+
+	Serial.println();
+	Serial.println("GPIO13 LED pre-test started");
 }
 
-void loop() {
-    digitalWrite(LED_PIN, HIGH);
-    delay(500);
-    digitalWrite(LED_PIN, LOW);
-    delay(500);
+void loop()
+{
+	digitalWrite(LED_PIN, HIGH);
+	Serial.println("GPIO13: HIGH");
+	delay(500);
+
+	digitalWrite(LED_PIN, LOW);
+	Serial.println("GPIO13: LOW");
+	delay(500);
 }
