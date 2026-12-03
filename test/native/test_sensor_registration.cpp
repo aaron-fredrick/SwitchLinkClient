@@ -152,7 +152,12 @@ int main() {
     assert(manualControlInfo.type == SwitchLinkValueType::Boolean);
 
     SwitchLinkValue manualValue;
-    assert(!manualTest.readSensor(0, manualValue));
+    assert(manualTest.readSensor(0, manualValue));
+    assert(manualValue.floatValue == 0.0f); // Manual sensors start with their type default.
+    assert(manualTest.readSensor(1, manualValue));
+    assert(manualValue.uint8Value == 0);
+    assert(manualTest.readSensor(2, manualValue));
+    assert(manualValue.int32Value == 0);
     assert(manualTest.setSensorValue<float>("ambient", 24.75f));
     assert(manualTest.readSensor(0, manualValue));
     assert(manualValue.floatValue == 24.75f);
