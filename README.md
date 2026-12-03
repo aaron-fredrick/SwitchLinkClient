@@ -199,10 +199,10 @@ switchlink.sensors().add<float>("ambient", nullptr);
 Update the value when the application has a new reading:
 
 ```cpp
-switchlink.setSensorValue<float>("ambient", readTemperature());
+switchlink.setSensorValue("ambient", readTemperature());
 ```
 
-The sensor is registered with its `w_ambient` key and explicit `float` type. `readSensor()` returns the manually supplied value after the first successful update; before that, it returns `false`. The supplied type must match the registration type.
+The sensor is registered with its `w_ambient` key and explicit `float` type. `readSensor()` returns the manually supplied value after the first successful update; before that, it returns `false`. The source type is deduced automatically. Compatible numeric values are converted to the registered type; fractional-to-integer, boolean-to-numeric, and out-of-range conversions are rejected.
 
 ### Sensor registration summary
 
