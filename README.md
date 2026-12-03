@@ -71,22 +71,44 @@ Reference: [SwitchLink Setup Tutorial](https://switchlink.thingsinnet.com/tutori
 Configure the Firebase Realtime Database project using the chainable builder:
 
 ```cpp
-#include <SwitchLinkClient.h>
+#include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <SwitchLinkClient.h>
+#include "secrets.h"
 
 SwitchLinkClient switchlink;
 WiFiClientSecure networkClient;
+float voltage = 230.0f;
+bool relayState = false;
 
 void setup() {
+    Serial.begin(115200);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    while (WiFi.status() != WL_CONNECTED) delay(250);
+
     networkClient.setInsecure(); // Development only; configure certificate validation in production.
 
     switchlink.begin("devicePowerMonitor")
         .firebase()
         .apiKey(FIREBASE_API_KEY)
-        .databaseUrl("https://your-project-default-rtdb.firebaseio.com")
-        .email(DEVICE_EMAIL)
-        .password(DEVICE_PASSWORD)
+        .databaseUrl(FIREBASE_DATABASE_URL)
+        .email(FIREBASE_DEVICE_EMAIL)
+        .password(FIREBASE_DEVICE_PASSWORD)
         .client(networkClient);
+
+    switchlink.sensors().add("voltage", voltage);
+    switchlink.controls().add("relay", relayState);
+
+    if (!switchlink.connect()) {
+        Serial.println("SwitchLink configuration/backend start failed");
+    }
+}
+
+void loop() {
+    switchlink.loop();
+    if (!switchlink.isConnected() && switchlink.firebaseError()[0] != '\\0') {
+        Serial.println(switchlink.firebaseError());
+    }
 }
 ```
 
