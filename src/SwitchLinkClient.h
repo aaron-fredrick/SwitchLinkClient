@@ -254,7 +254,9 @@ private:
     template <typename T, typename Callback> static void invokeControlCallback(void* callback, const SwitchLinkValue& value);
     bool addReferenceControl(const char* name, void* reference, SwitchLinkValueType type, void (*writer)(void*, const SwitchLinkValue&));
     bool addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&));
-    bool setManualSensorValue(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value);
+    bool setManualSensorValue(const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value);
+    static bool convertSensorValue(SwitchLinkValueType sourceType, const SwitchLinkValue& source,
+                                   SwitchLinkValueType targetType, SwitchLinkValue& target);
     bool getManualControlValue(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const;
     bool setFirebaseString(char* destination, size_t capacity, const char* value, uint8_t fieldMask);
     void setFirebaseNetworkClient(Client& networkClient);
