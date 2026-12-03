@@ -298,42 +298,23 @@ Each client supports up to 16 controls. Names follow Firebase key restrictions, 
 
 ## Example application
 
-The following shows the registration API and Firebase configuration builder. The Firebase network backend is still pending.
+A complete ESP32 example is available at [`examples/ESP32/FirebaseTelemetryAndControls/FirebaseTelemetryAndControls.ino`](examples/ESP32/FirebaseTelemetryAndControls/FirebaseTelemetryAndControls.ino). It demonstrates:
 
-```cpp
-#include <SwitchLinkClient.h>
+- Sensor variable, getter and manual-value registration.
+- Control variable, callback and manually retrieved control registration.
+- Wi-Fi/TLS setup, Firebase email/password configuration and asynchronous `connect()`.
+- Error reporting through `firebaseError()` and runtime servicing through `loop()`.
 
-SwitchLinkClient switchlink;
-float voltage = 0.0f;
-bool relayState = false;
-
-void setup() {
-    switchlink.begin("devicePowerMonitor");
-
-    switchlink.sensors()
-        .add("voltage", voltage);
-
-    switchlink.controls()
-        .add("relay", relayState)
-        .add<bool>("emergencyStop", [](bool active) {
-            if (active) stopMotor();
-        });
-}
-
-void loop() {
-    switchlink.loop();
-}
-```
+Copy the adjacent `secrets.h.example` to `secrets.h` and fill in your credentials before compiling the example.
 
 ### Current implementation boundary
 
-Implemented: `begin()`, sensor variable/getter/manual registration, control variable/callback/manual registration, typed manual sensor updates and inferred or explicitly typed manual control reads, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
+Implemented: Firebase email/password authentication, token servicing, asynchronous RTDB sensor writes, asynchronous control polling and dispatch, sensor variable/getter/manual registration, control variable/callback/manual registration, inferred and range-checked manual sensor value conversion, control value reads, fixed-capacity registries, duplicate/invalid-name rejection, generated `w_` and `r_` keys, and native registry tests.
 
 Not implemented: SSE-based control subscriptions, labels/units metadata exchange, and an AVR bridge backend. The current backend uses asynchronous 1-second polling for controls.
-
 ## Native API test
 
-A host-side C++11 test covers sensor variable/getter/manual registration, control variable/callback/manual registration, captured callback context, typed manual sensor updates and control reads, local control dispatch, generated Firebase keys, duplicate/invalid-name rejection and the fixed sensor limit. Build it from the repository root with:
+A host-side C++11 test covers sensor variable/getter/manual registration, control variable/callback/manual registration, captured callback context, inferred manual sensor updates with compatible casts and range rejection, manual control reads, local control dispatch, generated Firebase keys, duplicate/invalid-name rejection and registry limits. Build it from the repository root with:
 
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
