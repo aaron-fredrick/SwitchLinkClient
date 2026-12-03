@@ -139,7 +139,7 @@ The sensor is registered with its `w_ambient` key and explicit `float` type. `re
 | `.add<float>("voltage", getter)` | Typed getter callable | Invoke getter; use explicit `float` type |
 | `.add<float>("ambient", nullptr)` | Type only | Set later with `setSensorValue<float>()` |
 
-All three forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
+All four forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
 
 Registration and publication are separate operations: adding a sensor registers it with the client. The client publishes its value later through its update cycle; registration itself does not trigger a Firebase write. Registration uses a fixed capacity of 16 sensors per client to avoid dynamic allocation. Names must be unique, non-empty, no longer than 31 characters, and cannot contain Firebase-forbidden key characters. Check `lastSensorRegistrationSucceeded()` after an `.add()` call to detect rejected registrations.
 
@@ -206,7 +206,7 @@ if (switchlink.getControlValue<bool>("remoteRelay", relayCommand)) {
 
 ### Control dispatch boundary
 
-`applyControlValue(index, value)` is the local dispatch entry point intended for the Firebase backend. It updates the registered variable or invokes its callback. It does not connect to Firebase, subscribe to `r_` keys, or decode RTDB JSON.
+`applyControlValue(index, value)` is the local dispatch entry point intended for the Firebase backend. It updates the registered variable, invokes its callback, or stores the value for a manually retrieved control. It does not connect to Firebase, subscribe to `r_` keys, or decode RTDB JSON.
 
 Each client supports up to 16 controls. Names follow Firebase key restrictions, and the library generates `r_<name>` automatically. Check `lastControlRegistrationSucceeded()` after registration to detect a rejected control.
 
@@ -247,7 +247,7 @@ Not implemented yet: Firebase authentication/connection, RTDB writes, periodic s
 
 ## Native API test
 
-A host-side C++11 test covers sensor variable/getter registration, control variable/callback registration, captured callback context, local control dispatch, generated Firebase keys, duplicate/invalid-name rejection and the fixed sensor limit. Build it from the repository root with:
+A host-side C++11 test covers sensor variable/getter/manual registration, control variable/callback/manual registration, captured callback context, typed manual sensor updates and control reads, local control dispatch, generated Firebase keys, duplicate/invalid-name rejection and the fixed sensor limit. Build it from the repository root with:
 
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
