@@ -3,6 +3,7 @@
 #include <WiFiClientSecure.h>
 #include <SwitchLinkClient.h>
 #include "secrets.h"
+#include <string.h>
 
 static const uint8_t RELAY_PIN = 25;
 
@@ -12,6 +13,7 @@ WiFiClientSecure firebaseNetworkClient;
 float voltage = 230.0f;
 bool relayState = false;
 bool reportedReady = false;
+char lastPrintedError[128] = { 0 };
 
 void setup() {
     Serial.begin(115200);
@@ -41,14 +43,19 @@ void setup() {
         .client(firebaseNetworkClient);
 
     // Device -> Firebase -> SwitchLink app (w_voltage).
-    switchlink.sensors().add("voltage", voltage);
+    switchlink.sensors()
+        .add("voltage", voltage)
+        .add("frequency", []() { return 50.0f; })
+        .add<float>("ambient", nullptr);
+    switchlink.setSensorValue("ambient", 25.0);
 
     // SwitchLink app -> Firebase -> device (r_relay).
     switchlink.controls()
         .add("relay", relayState)
         .add<bool>("relayCallback", [](bool enabled) {
             digitalWrite(RELAY_PIN, enabled ? HIGH : LOW);
-        });
+        })
+        .add<bool>("manualRelay", nullptr);
 
     if (!switchlink.connect()) {
         Serial.println("SwitchLink backend failed to start. Check configuration.");
@@ -64,6 +71,19 @@ void loop() {
     if (switchlink.isConnected() && !reportedReady) {
         reportedReady = true;
         Serial.println("Firebase authenticated; SwitchLink runtime active");
+    }
+
+    const char* error = switchlink.firebaseError();
+    if (error && error[0] != '\0' && strcmp(error, lastPrintedError) != 0) {
+        strncpy(lastPrintedError, error, sizeof(lastPrintedError) - 1);
+        lastPrintedError[sizeof(lastPrintedError) - 1] = '\0';
+        Serial.print("Firebase: ");
+        Serial.println(error);
+    }
+
+    SwitchLinkControlValue manualRelay = switchlink.getControlValue("manualRelay");
+    if (manualRelay.isValid()) {
+        digitalWrite(RELAY_PIN, static_cast<bool>(manualRelay) ? HIGH : LOW);
     }
 
     // Your application can update sensor variables at any time.
