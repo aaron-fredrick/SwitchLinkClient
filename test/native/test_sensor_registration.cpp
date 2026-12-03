@@ -17,9 +17,10 @@ int main() {
         .add("voltage", voltage)
         .add("current", current)
         .add("apparentPower", []() { return 460.0f; })
-        .add<float>("frequency", readFrequency);
+        .add<float>("frequency", readFrequency)
+        .add<double>("scaledFrequency", []() { return 50.5f; });
 
-    assert(client.sensorCount() == 4);
+    assert(client.sensorCount() == 5);
     assert(client.lastSensorRegistrationSucceeded());
 
     SwitchLinkSensorInfo info;
@@ -45,9 +46,12 @@ int main() {
     assert(client.readSensor(3, value));
     assert(value.floatValue == 50.0f);
 
+    assert(client.readSensor(4, value));
+    assert(value.doubleValue == 50.5);
+
     client.sensors().add("voltage", voltage);
     assert(!client.lastSensorRegistrationSucceeded());
-    assert(client.sensorCount() == 4);
+    assert(client.sensorCount() == 5);
 
     client.sensors().add("invalid/name", voltage);
     assert(!client.lastSensorRegistrationSucceeded());
