@@ -83,6 +83,7 @@ bool SwitchLinkClient::addSensorEntry(
     void (*getter)(),
     void (*readGetter)(void (*)(), SwitchLinkValue&)
 ) {
+    lastSensorRegistrationSucceeded_ = false;
     if (name == 0 || name[0] == '\0') return false;
     if (strlen(name) > MAX_SENSOR_NAME_LENGTH) return false;
     if (sensorCount_ >= MAX_SENSORS) return false;
