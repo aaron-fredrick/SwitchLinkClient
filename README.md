@@ -5,7 +5,7 @@ An open-source C++ client library for connecting embedded devices to the ThingsI
 **Author and maintainer:** Aaron Fredrick  
 **Organisation:** Green Stream
 
-> **Status:** Early development. Sensor and control registration APIs are implemented locally; Firebase authentication, network transport, telemetry publishing and live control subscriptions are not implemented yet.
+> **Status:** Firebase email/password authentication and Realtime Database sensor publishing/control polling are implemented for Arduino targets using Mobizt FirebaseClient 2.2.13. Hardware and board combinations still require target-specific testing.
 
 ## Goals
 
@@ -94,7 +94,17 @@ The builder copies credentials into fixed-size internal buffers; it does not ret
 
 Credential capacity limits (including the terminating null byte) are 128 bytes for API key, email and password, and 256 bytes for database URL. Values that are empty or exceed their capacity are rejected; values are not silently truncated. Check `lastFirebaseConfigurationSucceeded()` after a setter, or `firebaseConfigurationComplete()` after all settings are supplied.
 
-**Current boundary:** the Firebase builder and configuration validation are implemented, but `connect()` still validates configuration only. Firebase authentication, RTDB requests, telemetry publishing and control subscriptions are not implemented yet. Do not interpret a successful `connect()` return as an established Firebase connection at this stage.
+**Runtime behavior:** `connect()` starts Firebase email/password authentication asynchronously. It returns `true` when the backend was started, not when sign-in has completed. Call `switchlink.loop()` frequently (ideally on every Arduino loop iteration). Use `switchlink.isConnected()` to check whether Firebase authentication is ready.
+
+- Sensors are read and written to `/<device-name>/data/w_<name>` every 1000 ms.
+- Controls are read from `/<device-name>/data/r_<name>` every 1000 ms.
+- Control values are dispatched through the existing registry: variables are updated, callbacks are invoked, and `nullptr` registrations store the latest value for `getControlValue()`.
+- Requests are asynchronous and the runtime does not call `delay()` or block while waiting for Firebase.
+- Boolean values must arrive as JSON booleans. Integer controls require JSON integers and are range-checked. Floating-point controls accept JSON numeric values. Strings, arrays, objects, nulls and out-of-range values are ignored.
+- A sensor registered with a manual `nullptr` source is not published until its first successful `setSensorValue()`.
+- This initial backend uses periodic control polling rather than SSE. A caller-owned Arduino `Client` (normally a TLS client such as `WiFiClientSecure`) is used for all requests.
+
+The native host test build uses a backend stub so it can test the portable registration API without Arduino or FirebaseClient. Actual Firebase transport must be built in an Arduino environment and tested against a configured Firebase project.
 
 ## Sensor registration
 
@@ -224,7 +234,7 @@ switchlink.controls().add<bool>(
 
 The callback receives exactly one argument: the value decoded from Firebase. Use the lambda capture list for additional application context; captured values are local to the device and are not sent through Firebase.
 
-Callbacks must return `void`, be trivially copyable and trivially destructible, and fit within the 32-byte inline storage. This supports function pointers and typical small capturing lambdas without dynamic allocation. The future network backend should queue incoming updates and dispatch callbacks from `loop()`, rather than invoke application code from an asynchronous network event.
+Callbacks must return `void`, be trivially copyable and trivially destructible, and fit within the 32-byte inline storage. This supports function pointers and typical small capturing lambdas without dynamic allocation. The Firebase polling backend retrieves values asynchronously and dispatches callbacks from `loop()`, rather than invoking application code from a network event callback.
 
 ### 3. Register a manually retrieved control
 
@@ -256,7 +266,7 @@ You can also specify the expected type explicitly:
 SwitchLinkControlValue relayCommand = switchlink.getControlValue<bool>("remoteRelay");
 ```
 
-With `<T>`, the library checks that the requested type matches the type established during registration. A mismatch produces an invalid proxy. Without `<T>`, the proxy's conversion is inferred from the destination variable. In both forms, check `isValid()` before using the value; an invalid proxy converts to a value-initialized result such as `false` or `0`. The API does not poll Firebase itself; the backend integration must call the existing control-dispatch path when an update arrives.
+With `<T>`, the library checks that the requested type matches the type established during registration. A mismatch produces an invalid proxy. Without `<T>`, the proxy's conversion is inferred from the destination variable. In both forms, check `isValid()` before using the value; an invalid proxy converts to a value-initialized result such as `false` or `0`. The Firebase backend polls the registered `r_` keys automatically while `loop()` is serviced. The control API itself remains independent of Firebase.
 
 ### Control dispatch boundary
 
@@ -297,7 +307,7 @@ void loop() {
 
 Implemented: `begin()`, sensor variable/getter/manual registration, control variable/callback/manual registration, typed manual sensor updates and inferred or explicitly typed manual control reads, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
 
-Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, live `r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
+Not implemented: SSE-based control subscriptions, labels/units metadata exchange, and an AVR bridge backend. The current backend uses asynchronous 1-second polling for controls.
 
 ## Native API test
 
@@ -331,7 +341,7 @@ SwitchLinkClient/
 - [FirebaseClient by Mobizt](https://github.com/mobizt/FirebaseClient)
 - The network/TLS client appropriate for the target board (for example, WiFi on ESP32).
 
-The exact FirebaseClient version and target-specific dependency configuration will be pinned in the implementation once the integration is compiled against the selected release.
+FirebaseClient 2.2.13 is declared as a dependency in `library.json` and `library.properties`. Platform-specific TLS/network clients remain the application’s responsibility.
 
 ## Build environments
 
