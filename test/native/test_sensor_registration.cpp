@@ -153,7 +153,10 @@ int main() {
     assert(manualTest.setSensorValue<float>("ambient", 24.75f));
     assert(manualTest.readSensor(0, manualValue));
     assert(manualValue.floatValue == 24.75f);
-    assert(!manualTest.setSensorValue<double>("ambient", 24.75));
+    assert(manualTest.setSensorValue("ambient", 24.75));
+    assert(manualTest.readSensor(0, manualValue));
+    assert(manualValue.floatValue == 24.75f);
+    assert(!manualTest.setSensorValue("ambient", true));
 
     SwitchLinkControlValue unavailable = manualTest.getControlValue("remoteRelay");
     assert(!unavailable.isValid());
