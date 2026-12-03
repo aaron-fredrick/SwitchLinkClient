@@ -59,6 +59,10 @@ bool SwitchLinkClient::firebaseConfigurationComplete() const {
 }
 
 bool SwitchLinkClient::setFirebaseString(char* destination, size_t capacity, const char* value, uint8_t fieldMask) {
+    if (firebaseBackend_ != 0) {
+        lastFirebaseConfigurationSucceeded_ = false;
+        return false;
+    }
     firebaseConfigMask_ = static_cast<uint8_t>(firebaseConfigMask_ & ~fieldMask);
     lastFirebaseConfigurationSucceeded_ = false;
     if (value == 0 || value[0] == '\0') {
@@ -77,7 +81,7 @@ bool SwitchLinkClient::setFirebaseString(char* destination, size_t capacity, con
 }
 
 void SwitchLinkClient::setFirebaseNetworkClient(Client& networkClient) {
-    firebaseNetworkClient_ = &networkClient;
+    if (firebaseBackend_ == 0) firebaseNetworkClient_ = &networkClient;
 }
 
 SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::apiKey(const char* value) {
