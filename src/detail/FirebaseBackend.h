@@ -1,5 +1,6 @@
 #pragma once
 
+#ifdef ARDUINO
 #ifndef ENABLE_USER_AUTH
 #define ENABLE_USER_AUTH
 #endif
@@ -44,3 +45,15 @@ private:
     void finishSensor(size_t index);
     void finishControl(size_t index);
 };
+#else
+// Host-side stub keeps the portable registry/native tests independent of Arduino
+// and FirebaseClient. It is never used by an Arduino firmware build.
+class SwitchLinkFirebaseBackend {
+public:
+    SwitchLinkFirebaseBackend(SwitchLinkClient&, Client&, const char*, const char*,
+                              const char*, const char*) {}
+    void begin() {}
+    void loop() {}
+    bool ready() { return false; }
+};
+#endif
