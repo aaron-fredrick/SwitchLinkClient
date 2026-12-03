@@ -85,6 +85,7 @@ int main() {
             callbackValue = state ? relayPin : 0;
         });
     assert(controlTest.controlCount() == 2);
+    assert(controlTest.lastControlRegistrationSucceeded());
 
     SwitchLinkControlInfo controlInfo;
     assert(controlTest.controlInfo(0, controlInfo));
