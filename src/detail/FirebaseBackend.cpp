@@ -8,10 +8,13 @@
 #include <string.h>
 
 SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
-    SwitchLinkClient& owner, Client& networkClient, const char* apiKey,
+    SwitchLinkClient& owner, Client& networkClient, Client* streamClient, const char* apiKey,
     const char* databaseUrl, const char* email, const char* password)
     : owner_(owner),
       asyncClient_(networkClient),
+      streamAsyncClient_(streamClient ? *streamClient : networkClient),
+      useSSE_(streamClient != 0),
+      streamStarted_(false),
       auth_(apiKey, email, password),
       databaseUrl_(databaseUrl),
       lastUpdateMs_(0),
@@ -53,6 +56,16 @@ void SwitchLinkFirebaseBackend::loop() {
 
     if (!app_.ready()) return;
 
+    // SSE is optional. The normal request client remains responsible for
+    // telemetry writes and initial control reads/default creation.
+    if (useSSE_ && !streamStarted_) {
+        const String streamPath = String("/") + owner_.deviceName() + "/data";
+        streamAsyncClient_.setSSEFilters("get,put,patch,keep-alive,cancel,auth_revoked");
+        database_.get(streamAsyncClient_, streamPath, streamResult_, true);
+        streamStarted_ = true;
+    }
+    if (useSSE_) processStreamResult();
+
     const uint32_t now = millis();
     if (static_cast<uint32_t>(now - lastUpdateMs_) < UPDATE_INTERVAL_MS) return;
     lastUpdateMs_ = now;
@@ -63,6 +76,44 @@ void SwitchLinkFirebaseBackend::loop() {
     for (size_t i = 0; i < owner_.controlCount(); ++i) {
         if (!controlPending_[i]) pollControl(i);
     }
+}
+
+void SwitchLinkFirebaseBackend::processStreamResult() {
+    if (streamResult_.isError()) {
+        captureError(streamResult_);
+        streamResult_.clear();
+        streamStarted_ = false;
+        return;
+    }
+    if (streamResult_.available() == 0) return;
+
+    RealtimeDatabaseResult& event = streamResult_.to<RealtimeDatabaseResult>();
+    if (!event.isStream()) return;
+
+    const String eventName = event.event();
+    if (eventName == "cancel" || eventName == "auth_revoked") {
+        streamResult_.clear();
+        streamStarted_ = false;
+        return;
+    }
+    if (eventName != "put" && eventName != "patch" && eventName != "get") return;
+
+    // RTDB sends the initial stream snapshot at the subscribed root. Control
+    // values are bootstrapped through the regular GET path; subsequent leaf
+    // events are dispatched directly. Root-level JSON patches are deliberately
+    // ignored rather than mis-decoded as a scalar.
+    String path = event.dataPath();
+    if (path.length() == 0 || path == "/") return;
+    while (path.startsWith("/")) path.remove(0, 1);
+    if (!path.startsWith("r_")) return;
+
+    for (size_t i = 0; i < owner_.controlCount(); ++i) {
+        SwitchLinkControlInfo info;
+        if (!owner_.controlInfo(i, info) || path != info.firebaseKey) continue;
+        handleControlResult(i, event);
+        break;
+    }
+    streamResult_.clear();
 }
 
 void SwitchLinkFirebaseBackend::publishSensor(size_t index) {
