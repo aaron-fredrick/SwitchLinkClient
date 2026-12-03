@@ -182,6 +182,7 @@ private:
         const void* reference;
         SwitchLinkValue manualValue;
         bool usesManualValue;
+        bool hasManualValue;
         void (*readReference)(const void*, SwitchLinkValue&);
         void (*getter)();
         void (*readGetter)(void (*)(), SwitchLinkValue&);
