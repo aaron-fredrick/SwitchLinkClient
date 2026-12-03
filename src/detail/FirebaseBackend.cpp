@@ -15,6 +15,7 @@ SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
       auth_(apiKey, email, password),
       lastUpdateMs_(0),
       started_(false) {
+    lastError_[0] = '\0';
     memset(sensorPending_, 0, sizeof(sensorPending_));
     memset(controlPending_, 0, sizeof(controlPending_));
     database_.url(databaseUrl);
@@ -23,9 +24,11 @@ SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
 void SwitchLinkFirebaseBackend::begin() {
     if (started_) return;
     app_.getApp<RealtimeDatabase>(database_);
-    initializeApp(asyncClient_, app_, getAuth(auth_));
+    initializeApp(asyncClient_, app_, getAuth(auth_), authResult_);
     started_ = true;
 }
+
+const char* SwitchLinkFirebaseBackend::lastError() const { return lastError_; }
 
 bool SwitchLinkFirebaseBackend::ready() {
     return started_ && app_.ready();
@@ -36,6 +39,11 @@ void SwitchLinkFirebaseBackend::loop() {
 
     // FirebaseClient owns authentication renewal and async network task processing.
     app_.loop();
+
+    if (authResult_.isError()) {
+        captureError(authResult_);
+        authResult_.clear();
+    }
 
     processSensorResults();
     processControlResults();
@@ -112,7 +120,10 @@ void SwitchLinkFirebaseBackend::processSensorResults() {
     for (size_t i = 0; i < owner_.sensorCount(); ++i) {
         if (!sensorPending_[i]) continue;
         AsyncResult& result = sensorResults_[i];
-        if (result.available() > 0 || result.isError()) finishSensor(i);
+        if (result.available() > 0 || result.isError()) {
+            if (result.isError()) captureError(result);
+            finishSensor(i);
+        }
     }
 }
 
@@ -125,6 +136,7 @@ void SwitchLinkFirebaseBackend::processControlResults() {
             handleControlResult(i, result);
             finishControl(i);
         } else if (asyncResult.isError()) {
+            captureError(asyncResult);
             finishControl(i);
         }
     }
@@ -237,6 +249,13 @@ void SwitchLinkFirebaseBackend::finishSensor(size_t index) {
 void SwitchLinkFirebaseBackend::finishControl(size_t index) {
     controlResults_[index].clear();
     controlPending_[index] = false;
+}
+
+void SwitchLinkFirebaseBackend::captureError(AsyncResult& result) {
+    const String message = result.error().message();
+    if (message.length() == 0) return;
+    strncpy(lastError_, message.c_str(), sizeof(lastError_) - 1);
+    lastError_[sizeof(lastError_) - 1] = '\0';
 }
 
 #endif // ARDUINO
