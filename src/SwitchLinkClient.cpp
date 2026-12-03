@@ -160,14 +160,22 @@ bool SwitchLinkClient::setManualSensorValue(const char* name, SwitchLinkValueTyp
     return false;
 }
 
-bool SwitchLinkClient::getManualControlValue(const char* name, SwitchLinkValueType type, SwitchLinkValue& value) const {
+bool SwitchLinkClient::getManualControlValue(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const {
     if (name == 0) return false;
     for (size_t i = 0; i < controlCount_; ++i) {
         const ControlEntry& entry = controls_[i];
         if (strcmp(entry.info.name, name) != 0) continue;
-        if (!entry.usesManualValue || !entry.hasManualValue || entry.info.type != type) return false;
+        if (!entry.usesManualValue || !entry.hasManualValue) return false;
         value = entry.manualValue;
+        type = entry.info.type;
         return true;
     }
     return false;
+}
+
+SwitchLinkControlValue SwitchLinkClient::getControlValue(const char* name) const {
+    SwitchLinkValue value;
+    SwitchLinkValueType type = SwitchLinkValueType::Boolean;
+    const bool valid = getManualControlValue(name, value, type);
+    return SwitchLinkControlValue(value, type, valid);
 }
