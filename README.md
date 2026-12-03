@@ -355,7 +355,7 @@ Implemented: Firebase email/password authentication, token servicing, asynchrono
 Not implemented: SSE-based control subscriptions, labels/units metadata exchange, and an AVR bridge backend. The current backend uses asynchronous 1-second polling for controls.
 ## Native API test
 
-A host-side C++11 test covers sensor variable/getter/manual registration, control variable/callback/manual registration, captured callback context, inferred manual sensor updates with compatible casts and range rejection, manual control reads, local control dispatch, generated Firebase keys, duplicate/invalid-name rejection and registry limits. Build it from the repository root with:
+A host-side C++11 test covers sensor variable/getter/manual registration and named reads, string sensor reads, control variable/callback/manual registration, captured callback context, inferred manual sensor updates with compatible casts and range rejection, manual control reads and device-local control updates, generated Firebase keys, duplicate/invalid-name rejection and registry limits. Build it from the repository root with:
 
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
