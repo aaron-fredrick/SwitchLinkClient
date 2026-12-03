@@ -1,3 +1,7 @@
+#pragma once
+
+#include <new>
+
 // Template definitions are kept separate from the public declarations.
 
 
