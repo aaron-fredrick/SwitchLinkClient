@@ -19,6 +19,7 @@ SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
     lastError_[0] = '\0';
     memset(sensorPending_, 0, sizeof(sensorPending_));
     memset(controlPending_, 0, sizeof(controlPending_));
+    memset(hasLastControlValue_, 0, sizeof(hasLastControlValue_));
 }
 
 void SwitchLinkFirebaseBackend::begin() {
@@ -151,9 +152,32 @@ void SwitchLinkFirebaseBackend::handleControlResult(
     SwitchLinkValue value;
     if (!decodeControlValue(info.type, result, value)) return;
 
-    // This is the same dispatch path used by native tests: variable, callback or
-    // manual-value registrations are all handled by the core registry.
-    owner_.applyControlValue(index, value);
+    // Avoid repeatedly invoking application callbacks when polling returns an
+    // unchanged value. The first value is always dispatched.
+    if (hasLastControlValue_[index]) {
+        bool unchanged = false;
+        switch (info.type) {
+            case SwitchLinkValueType::Boolean: unchanged = lastControlValues_[index].booleanValue == value.booleanValue; break;
+            case SwitchLinkValueType::Int8: unchanged = lastControlValues_[index].int8Value == value.int8Value; break;
+            case SwitchLinkValueType::UInt8: unchanged = lastControlValues_[index].uint8Value == value.uint8Value; break;
+            case SwitchLinkValueType::Int16: unchanged = lastControlValues_[index].int16Value == value.int16Value; break;
+            case SwitchLinkValueType::UInt16: unchanged = lastControlValues_[index].uint16Value == value.uint16Value; break;
+            case SwitchLinkValueType::Int32: unchanged = lastControlValues_[index].int32Value == value.int32Value; break;
+            case SwitchLinkValueType::UInt32: unchanged = lastControlValues_[index].uint32Value == value.uint32Value; break;
+            case SwitchLinkValueType::Int64: unchanged = lastControlValues_[index].int64Value == value.int64Value; break;
+            case SwitchLinkValueType::UInt64: unchanged = lastControlValues_[index].uint64Value == value.uint64Value; break;
+            case SwitchLinkValueType::Float: unchanged = lastControlValues_[index].floatValue == value.floatValue; break;
+            case SwitchLinkValueType::Double: unchanged = lastControlValues_[index].doubleValue == value.doubleValue; break;
+        }
+        if (unchanged) return;
+    }
+
+    // The core registry handles variable writes, callback invocation and manual
+    // value storage consistently for both Firebase and native dispatch.
+    if (owner_.applyControlValue(index, value)) {
+        lastControlValues_[index] = value;
+        hasLastControlValue_[index] = true;
+    }
 }
 
 bool SwitchLinkFirebaseBackend::decodeControlValue(
