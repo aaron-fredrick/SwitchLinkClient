@@ -23,6 +23,7 @@ bool reportedReady = false;
 char lastPrintedError[128] = {0};
 
 TaskHandle_t switchTaskHandle = 0;
+void switchEventTask(void* parameter);
 
 void IRAM_ATTR notifySwitchTaskFromIsr(uint32_t switchBit) {
     if (switchTaskHandle == 0) return;
@@ -50,7 +51,11 @@ void registerSwitchSensors() {
 }
 
 void registerSwitchInputs() {
-    xTaskCreate(switchEventTask, "switch-events", 3072, 0, 2, &switchTaskHandle);
+    if (xTaskCreate(switchEventTask, "switch-events", 3072, 0, 2, &switchTaskHandle) != pdPASS) {
+        switchTaskHandle = 0;
+        Serial.println("[SWITCH] Failed to create switch event task; interrupts not attached");
+        return;
+    }
     for (uint8_t i = 0; i < 4; ++i) {
         // GPIO34/35/39/36 have no internal pull resistors. Each switch needs
         // an external pull-up to 3.3 V and connects its GPIO to GND when pressed.
