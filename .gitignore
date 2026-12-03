@@ -4,6 +4,8 @@ secrets.h
 
 # PlatformIO
 .pio/
+.pio-build/
+.pio-libdeps/
 .vscode/
 
 # Arduino build output
