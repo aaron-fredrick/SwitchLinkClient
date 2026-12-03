@@ -2,26 +2,20 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <SwitchLinkClient.h>
-#include "secrets.h"
 #include <string.h>
+#include "secrets.h"
 
-static const uint8_t RELAY_PIN = 25;
+static const uint8_t LED_PIN = 13;
 
 WiFiClientSecure firebaseNetworkClient;
 SwitchLinkClient switchlink;
-
-float voltage = 230.0f;
-bool relayState = false;
 bool reportedReady = false;
-bool lastManualRelay = false;
-bool hasManualRelay = false;
 char lastPrintedError[128] = { 0 };
-uint32_t lastSampleMs = 0;
 
 void setup() {
     Serial.begin(115200);
-    pinMode(RELAY_PIN, OUTPUT);
-    digitalWrite(RELAY_PIN, LOW);
+    pinMode(LED_PIN, OUTPUT);
+    digitalWrite(LED_PIN, LOW);
 
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -33,11 +27,9 @@ void setup() {
     Serial.println();
     Serial.println("Wi-Fi connected");
 
-    // Development convenience only. Configure certificate validation for production.
-    firebaseNetworkClient.setInsecure();
+    firebaseNetworkClient.setInsecure(); // Development only; configure certificate validation in production.
 
     switchlink.begin("devicePowerMonitor");
-
     switchlink.firebase()
         .apiKey(FIREBASE_API_KEY)
         .databaseUrl(FIREBASE_DATABASE_URL)
@@ -45,20 +37,9 @@ void setup() {
         .password(FIREBASE_DEVICE_PASSWORD)
         .client(firebaseNetworkClient);
 
-    // Device -> Firebase -> SwitchLink app (w_voltage).
-    switchlink.sensors()
-        .add("voltage", voltage)
-        .add("frequency", []() { return 50.0f; })
-        .add<float>("ambient", nullptr);
-    switchlink.setSensorValue("ambient", 25.0);
-
-    // SwitchLink app -> Firebase -> device (r_relay).
-    switchlink.controls()
-        .add("relay", relayState)
-        .add<bool>("relayCallback", [](bool enabled) {
-            digitalWrite(RELAY_PIN, enabled ? HIGH : LOW);
-        })
-        .add<bool>("manualRelay", nullptr);
+    switchlink.controls().add<bool>("led", [](bool enabled) {
+        digitalWrite(LED_PIN, enabled ? HIGH : LOW);
+    });
 
     if (!switchlink.connect()) {
         Serial.println("SwitchLink backend failed to start. Check configuration.");
@@ -68,20 +49,11 @@ void setup() {
 }
 
 void loop() {
-    // Required: services authentication, async requests, sensor writes and control polling.
     switchlink.loop();
-
-    // Simulated telemetry so the example visibly changes in the SwitchLink app.
-    const uint32_t now = millis();
-    if (static_cast<uint32_t>(now - lastSampleMs) >= 1000) {
-        lastSampleMs = now;
-        voltage += 0.1f;
-        if (voltage > 240.0f) voltage = 230.0f;
-    }
 
     if (switchlink.isConnected() && !reportedReady) {
         reportedReady = true;
-        Serial.println("Firebase authenticated; SwitchLink runtime active");
+        Serial.println("Firebase authenticated; waiting for r_led");
     }
 
     const char* error = switchlink.firebaseError();
@@ -91,18 +63,4 @@ void loop() {
         Serial.print("Firebase: ");
         Serial.println(error);
     }
-
-    SwitchLinkControlValue manualRelay = switchlink.getControlValue("manualRelay");
-    if (manualRelay.isValid()) {
-        const bool value = static_cast<bool>(manualRelay);
-        if (!hasManualRelay || value != lastManualRelay) {
-            hasManualRelay = true;
-            lastManualRelay = value;
-            Serial.print("manualRelay = ");
-            Serial.println(value ? "true" : "false");
-        }
-    }
-
-    // Your application can update sensor variables at any time.
-    // The next telemetry cycle publishes the latest value.
 }
