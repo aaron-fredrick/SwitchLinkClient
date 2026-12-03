@@ -5,6 +5,7 @@
 #include <string.h>
 #include <type_traits>
 #include <utility>
+#include <new>
 
 class SwitchLinkClient;
 
@@ -44,6 +45,12 @@ struct SwitchLinkSensorInfo {
     SwitchLinkValueType type;
 };
 
+struct SwitchLinkControlInfo {
+    char name[32];
+    char firebaseKey[34];
+    SwitchLinkValueType type;
+};
+
 class SwitchLinkSensorBuilder {
 public:
     template <typename T>
@@ -77,9 +84,31 @@ private:
     SwitchLinkClient* client_;
 };
 
+class SwitchLinkControlBuilder {
+public:
+    template <typename T>
+    typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlBuilder&>::type
+    add(const char* name, T& value);
+
+    template <typename T, typename Callback>
+    typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlBuilder&>::type
+    add(const char* name, Callback callback);
+
+    template <typename T>
+    typename std::enable_if<std::is_arithmetic<T>::value && !std::is_lvalue_reference<T>::value, SwitchLinkControlBuilder&>::type
+    add(const char* name, T&& value) = delete;
+
+private:
+    friend class SwitchLinkClient;
+    explicit SwitchLinkControlBuilder(SwitchLinkClient& client) : client_(&client) {}
+    SwitchLinkClient* client_;
+};
+
 class SwitchLinkClient {
 public:
     static const size_t MAX_SENSORS = 16;
+    static const size_t MAX_CONTROLS = 16;
+    static const size_t MAX_CONTROL_NAME_LENGTH = 31;
     static const size_t MAX_SENSOR_NAME_LENGTH = 31;
 
     SwitchLinkClient();
@@ -89,6 +118,7 @@ public:
 
     // Start the sensor-registration builder.
     SwitchLinkSensorBuilder sensors();
+    SwitchLinkControlBuilder controls();
 
     // Process pending network and Firebase work.
     void loop();
@@ -101,9 +131,28 @@ public:
     bool lastSensorRegistrationSucceeded() const;
     bool sensorInfo(size_t index, SwitchLinkSensorInfo& info) const;
     bool readSensor(size_t index, SwitchLinkValue& value) const;
+    size_t controlCount() const;
+    bool controlInfo(size_t index, SwitchLinkControlInfo& info) const;
+    bool applyControlValue(size_t index, const SwitchLinkValue& value);
 
 private:
     friend class SwitchLinkSensorBuilder;
+    friend class SwitchLinkControlBuilder;
+
+    union CallbackStorage {
+        long double alignment;
+        void* pointer;
+        uint64_t integer;
+        uint8_t bytes[32];
+    };
+
+    struct ControlEntry {
+        SwitchLinkControlInfo info;
+        void* reference;
+        void (*writeReference)(void*, const SwitchLinkValue&);
+        CallbackStorage callback;
+        void (*invokeCallback)(void*, const SwitchLinkValue&);
+    };
 
     struct SensorEntry {
         SwitchLinkSensorInfo info;
@@ -124,6 +173,11 @@ private:
 
     template <typename T>
     static void assignValue(T value, SwitchLinkValue& output);
+    template <typename T> static T extractValue(const SwitchLinkValue& value);
+    template <typename T> static void writeControlReference(void* destination, const SwitchLinkValue& value);
+    template <typename T, typename Callback> static void invokeControlCallback(void* callback, const SwitchLinkValue& value);
+    bool addReferenceControl(const char* name, void* reference, SwitchLinkValueType type, void (*writer)(void*, const SwitchLinkValue&));
+    bool addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&));
 
     bool addReferenceSensor(const char* name, const void* reference,
                             SwitchLinkValueType type,
@@ -141,7 +195,9 @@ private:
 
     const char* deviceName_;
     SensorEntry sensors_[MAX_SENSORS];
+    ControlEntry controls_[MAX_CONTROLS];
     size_t sensorCount_;
+    size_t controlCount_;
     bool lastSensorRegistrationSucceeded_;
 };
 
@@ -261,5 +317,29 @@ SwitchLinkSensorBuilder::add(const char* name, Getter getter) {
         SwitchLinkClient::valueType<ValueT>(),
         &SwitchLinkClient::readGetterValue<ValueT, ReturnT>
     );
+    return *this;
+}
+
+template <typename T>
+typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlBuilder&>::type
+SwitchLinkControlBuilder::add(const char* name, T& value) {
+    typedef typename std::remove_cv<T>::type ValueT;
+    client_->addReferenceControl(name, &value, SwitchLinkClient::valueType<ValueT>(), &SwitchLinkClient::writeControlReference<ValueT>);
+    return *this;
+}
+
+template <typename T, typename Callback>
+typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlBuilder&>::type
+SwitchLinkControlBuilder::add(const char* name, Callback callback) {
+    typedef typename std::remove_cv<T>::type ValueT;
+    static_assert(std::is_same<decltype(std::declval<Callback&>()(std::declval<ValueT>())), void>::value, "Control callback must accept the value and return void");
+    static_assert(std::is_trivially_copyable<Callback>::value, "Control callback must be trivially copyable");
+    static_assert(std::is_trivially_destructible<Callback>::value, "Control callback must be trivially destructible");
+    static_assert(sizeof(Callback) <= sizeof(SwitchLinkClient::CallbackStorage), "Control callback exceeds 32-byte inline storage");
+    static_assert(alignof(Callback) <= alignof(SwitchLinkClient::CallbackStorage), "Control callback alignment exceeds supported storage");
+    if (client_->addControlEntry(name, SwitchLinkClient::valueType<ValueT>(), 0, 0, &SwitchLinkClient::invokeControlCallback<ValueT, Callback>)) {
+        SwitchLinkClient::ControlEntry& entry = client_->controls_[client_->controlCount_ - 1];
+        new (entry.callback.bytes) Callback(callback);
+    }
     return *this;
 }
