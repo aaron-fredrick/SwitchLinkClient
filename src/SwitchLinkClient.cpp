@@ -161,7 +161,7 @@ bool SwitchLinkClient::readSensorString(size_t index, char* destination, size_t 
 bool SwitchLinkClient::setSensorStringValue(const char* name, const char* value) {
     if (name == 0 || value == 0) return false;
     const size_t length = strlen(value);
-    if (length >= sizeof(SensorEntry::stringValue)) return false;
+    if (length >= 64) return false;
     for (size_t i = 0; i < sensorCount_; ++i) {
         SensorEntry& entry = sensors_[i];
         if (strcmp(entry.info.name, name) != 0) continue;
@@ -174,7 +174,7 @@ bool SwitchLinkClient::setSensorStringValue(const char* name, const char* value)
 }
 
 bool SwitchLinkClient::addStringSensor(const char* name, const char* initialValue) {
-    if (initialValue == 0 || strlen(initialValue) >= sizeof(SensorEntry::stringValue)) {
+    if (initialValue == 0 || strlen(initialValue) >= 64) {
         lastSensorRegistrationSucceeded_ = false;
         return false;
     }
