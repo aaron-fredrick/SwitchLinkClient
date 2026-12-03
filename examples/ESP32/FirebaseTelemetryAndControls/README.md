@@ -1,44 +1,64 @@
-# ESP32 Firebase telemetry and controls (PlatformIO)
+# ESP32 GPIO13 / SwitchLink control test (PlatformIO)
 
-This is the PlatformIO project for the complete SwitchLinkClient Firebase example.
-It exercises variable, getter and manual sensors, plus variable, callback and
-manual controls against Firebase Realtime Database.
+This project has two separate build environments. Run the GPIO pre-test first
+to verify the LED and wiring independently of Wi-Fi and Firebase. Then build
+the main firmware to verify the SwitchLink boolean control.
 
-## Setup
+## 1. GPIO pre-test (no Firebase)
+
+Connect the LED (with a suitable series resistor) to GPIO13 and GND, or use
+the board's LED only if it is actually wired to GPIO13.
+
+```sh
+pio run -e esp32dev_led_pretest
+pio run -e esp32dev_led_pretest -t upload
+pio device monitor
+```
+
+The LED should blink at 500 ms intervals. This environment compiles only
+`src/pretest_led.cpp`; it does not compile or run the Firebase application.
+
+## 2. Firebase control test
 
 1. Copy `include/secrets.h.example` to `include/secrets.h`.
 2. Fill in Wi-Fi credentials, Firebase Web API key, RTDB URL and the device
    account's Email/Password credentials.
-3. Enable Email/Password in Firebase Authentication and configure RTDB rules
-   to permit the device account to read and write its device data path.
-4. Open this directory as the PlatformIO project in VS Code, or run the
-   commands below from this directory.
-
-## Build and upload
+3. Enable Email/Password authentication in Firebase Authentication and set
+   RTDB rules to permit the device account to read its device data.
+4. Build and upload the main environment:
 
 ```sh
-pio run
-pio run -t upload
+pio run -e esp32dev
+pio run -e esp32dev -t upload
 pio device monitor
 ```
 
-Default target: `esp32dev` (Espressif ESP32 Dev Module), serial monitor:
-115200 baud.
+The firmware registers one boolean callback control named `led`. In the
+SwitchLink app / Firebase Realtime Database, change:
 
-The project resolves SwitchLinkClient from the repository root using a local
-PlatformIO dependency and pins Mobizt FirebaseClient to 2.2.13.
+```json
+{
+  "devicePowerMonitor": {
+    "data": {
+      "r_led": true
+    }
+  }
+}
+```
 
-## Firebase paths
+Set `r_led` to JSON boolean `true` to drive GPIO13 HIGH, or `false` to
+drive it LOW. Do not enter the strings `"true"` or `"false"`; they must be
+JSON booleans.
 
-- Telemetry: `/devicePowerMonitor/data/w_voltage`,
-  `/devicePowerMonitor/data/w_frequency`, and `w_ambient`.
-- Controls: `/devicePowerMonitor/data/r_relay`,
-  `r_relayCallback`, and `r_manualRelay`.
+The main firmware calls `switchlink.loop()` continuously to service Firebase
+authentication and control polling. Serial output reports authentication and
+Firebase errors.
 
-Voltage is simulated so telemetry changes without a physical sensor. The
-callback control drives GPIO25. The manual control is printed to Serial.
+## Notes
 
-## TLS
-
-The example uses `setInsecure()` for initial development/testing only.
-Configure certificate validation before deploying a device.
+- Default board: ESP32 Dev Module (`esp32dev`), monitor: 115200 baud.
+- The main environment resolves SwitchLinkClient from the repository root and
+  pins Mobizt FirebaseClient to 2.2.13.
+- The pre-test deliberately has no Firebase dependency.
+- `setInsecure()` is for initial development only; configure TLS certificate
+  validation before production use.
