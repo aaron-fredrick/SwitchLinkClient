@@ -13,7 +13,7 @@
 class SwitchLinkFirebaseBackend {
 public:
     SwitchLinkFirebaseBackend(SwitchLinkClient& owner, Client& networkClient,
-                              const char* apiKey, const char* databaseUrl,
+                              Client* streamClient, const char* apiKey, const char* databaseUrl,
                               const char* email, const char* password);
     void begin();
     void loop();
@@ -25,6 +25,10 @@ private:
 
     SwitchLinkClient& owner_;
     AsyncClientClass asyncClient_;
+    AsyncClientClass streamAsyncClient_;
+    AsyncResult streamResult_;
+    bool useSSE_;
+    bool streamStarted_;
     UserAuth auth_;
     FirebaseApp app_;
     RealtimeDatabase database_;
@@ -59,7 +63,7 @@ private:
 // and FirebaseClient. It is never used by an Arduino firmware build.
 class SwitchLinkFirebaseBackend {
 public:
-    SwitchLinkFirebaseBackend(SwitchLinkClient&, Client&, const char*, const char*,
+    SwitchLinkFirebaseBackend(SwitchLinkClient&, Client&, Client*, const char*, const char*,
                               const char*, const char*) {}
     void begin() {}
     void loop() {}
