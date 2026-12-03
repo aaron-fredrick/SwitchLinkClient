@@ -7,8 +7,8 @@
 
 static const uint8_t RELAY_PIN = 25;
 
-SwitchLinkClient switchlink;
 WiFiClientSecure firebaseNetworkClient;
+SwitchLinkClient switchlink;
 
 float voltage = 230.0f;
 bool relayState = false;
