@@ -1,8 +1,7 @@
 # ESP32 GPIO13 / SwitchLink control test (PlatformIO)
 
-This project has two separate build environments. Run the GPIO pre-test first
-to verify the LED and wiring independently of Wi-Fi and Firebase. Then build
-the main firmware to verify the SwitchLink boolean control.
+This project has three separate build environments. Run the GPIO pre-test first
+to verify the LED and wiring independently of Wi-Fi and Firebase. Then build the polling or SSE firmware to verify the SwitchLink boolean control.
 
 ## Running PlatformIO from any directory
 
@@ -60,11 +59,9 @@ Realtime Database to JSON boolean `true` to drive GPIO13 HIGH, or `false`
 to drive it LOW. Do not enter the strings `"true"` or `"false"`; they must
 be JSON booleans. You do not need to create the JSON path manually.
 
-The main firmware calls `switchlink.loop()` continuously to service Firebase
-authentication and control polling. Serial output reports authentication and
-Firebase errors.
+The firmware calls `switchlink.loop()` continuously. Both modes publish sensors and initialise missing controls through the normal request client. Polling mode reads controls periodically. SSE mode subscribes to `/devicePowerMonitor/data` using the separate stream client and receives leaf `r_` control updates. Serial output reports `[CONTROL] led: ON/OFF` when the callback runs.
 
-## Notes
+## Transport modes\n\n- `esp32dev`: normal periodic control polling.\n- `esp32dev_sse`: Firebase RTDB Server-Sent Events using a dedicated TLS client. The `.streamClient(...)` object must outlive `SwitchLinkClient`.\n- If `.streamClient(...)` is omitted, the backend remains in polling mode.\n- SSE currently dispatches leaf control events (`/r_name`). Root-level JSON patch payloads are ignored; polling mode remains the compatibility fallback for those updates.\n\n## Notes
 
 - Default board: ESP32 Dev Module (`esp32dev`), monitor: 115200 baud.
 - SwitchLinkClient is linked from the repository root using PlatformIO's
