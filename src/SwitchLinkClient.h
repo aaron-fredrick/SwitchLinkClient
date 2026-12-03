@@ -56,6 +56,9 @@ private:
     bool valid_;
 };
 
+// Sensor and control reads use the same lightweight arithmetic value proxy.
+typedef SwitchLinkControlValue SwitchLinkSensorValue;
+
 struct SwitchLinkSensorInfo {
     char name[32];
     char firebaseKey[34];
@@ -191,12 +194,20 @@ public:
     bool sensorInfo(size_t index, SwitchLinkSensorInfo& info) const;
     bool readSensor(size_t index, SwitchLinkValue& value) const;
     bool readSensorString(size_t index, char* destination, size_t capacity) const;
+    SwitchLinkSensorValue getSensorValue(const char* name) const;
+
+    template <typename T>
+    typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorValue>::type
+    getSensorValue(const char* name) const;
     bool setSensorStringValue(const char* name, const char* value);
 
     // Set the current value of a sensor registered with nullptr.
     template <typename T>
     typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
     setSensorValue(const char* name, T value);
+
+    // Read the current value of any registered arithmetic sensor by semantic name.
+    // String sensors use readSensorString() with their registry index.
 
     // Return a proxy whose type is inferred from the destination variable.
     SwitchLinkControlValue getControlValue(const char* name) const;
@@ -205,6 +216,13 @@ public:
     template <typename T>
     typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlValue>::type
     getControlValue(const char* name) const;
+
+    // Apply a device-local control update through its registered variable,
+    // callback, or manual-value storage. This does not write to Firebase.
+    template <typename T>
+    typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
+    setControlValue(const char* name, T value);
+
     size_t controlCount() const;
     bool controlInfo(size_t index, SwitchLinkControlInfo& info) const;
     bool applyControlValue(size_t index, const SwitchLinkValue& value);
@@ -263,6 +281,8 @@ private:
     template <typename T, typename Callback> static void invokeControlCallback(void* callback, const SwitchLinkValue& value);
     bool addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&), const SwitchLinkValue& initialValue);
     bool setManualSensorValue(const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value);
+    bool getSensorValueByName(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const;
+    bool setControlValueByName(const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value);
     bool addStringSensor(const char* name, const char* initialValue);
     static bool convertSensorValue(SwitchLinkValueType sourceType, const SwitchLinkValue& source,
                                    SwitchLinkValueType targetType, SwitchLinkValue& target);
