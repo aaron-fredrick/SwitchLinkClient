@@ -76,8 +76,8 @@ Configure the Firebase Realtime Database project using the chainable builder:
 #include <SwitchLinkClient.h>
 #include "secrets.h"
 
-SwitchLinkClient switchlink;
 WiFiClientSecure networkClient;
+SwitchLinkClient switchlink;
 float voltage = 230.0f;
 bool relayState = false;
 
