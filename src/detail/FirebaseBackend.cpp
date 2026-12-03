@@ -113,7 +113,6 @@ void SwitchLinkFirebaseBackend::processStreamResult() {
         handleControlResult(i, event);
         break;
     }
-    streamResult_.clear();
 }
 
 void SwitchLinkFirebaseBackend::publishSensor(size_t index) {
