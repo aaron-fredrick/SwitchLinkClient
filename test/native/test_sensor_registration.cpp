@@ -81,7 +81,7 @@ int main() {
     int callbackValue = 0;
     controlTest.controls()
         .add("relay", relay)
-        .add("callbackRelay", [relayPin, &callbackValue](bool state) {
+        .add<bool>("callbackRelay", [relayPin, &callbackValue](bool state) {
             callbackValue = state ? relayPin : 0;
         });
     assert(controlTest.controlCount() == 2);
