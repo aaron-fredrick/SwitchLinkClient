@@ -206,6 +206,19 @@ switchlink.setSensorValue("ambient", readTemperature());
 
 The sensor is registered with its `w_ambient` key and explicit `float` type. It starts at `0.0f` and is eligible for publication immediately; later calls to `setSensorValue()` replace that value. The source type is deduced automatically. Compatible numeric values are converted to the registered type; floating-point-to-integer, boolean-to-numeric, and out-of-range conversions are rejected.
 
+Read a registered arithmetic sensor by its semantic name when application logic needs the current value:
+
+```cpp
+float ambient = switchlink.getSensorValue("ambient");
+// Or validate the expected type explicitly:
+SwitchLinkSensorValue ambientValue = switchlink.getSensorValue<float>("ambient");
+if (ambientValue.isValid()) {
+    ambient = ambientValue;
+}
+```
+
+This reads the live registered variable, invokes its getter, or returns its manually stored value. String sensors remain on the dedicated string API and are read by name with `getSensorStringValue()` (or by registry index with `readSensorString()`).
+
 ### Sensor registration summary
 
 | Form | What is passed | How the current value is obtained |
@@ -259,6 +272,16 @@ switchlink.controls().add<bool>(
 The callback receives exactly one argument: the value decoded from Firebase. Use the lambda capture list for additional application context; captured values are local to the device and are not sent through Firebase.
 
 Callbacks must return `void`, be trivially copyable and trivially destructible, and fit within the 32-byte inline storage. This supports function pointers and typical small capturing lambdas without dynamic allocation. The Firebase polling backend retrieves values asynchronously and dispatches callbacks from `loop()`, rather than invoking application code from a network event callback.
+
+### Device-local control updates
+
+Controls are normally updated by the app through Firebase. A physical button, local automation rule, or safety interlock may also need to change a registered control from firmware. Use `setControlValue()`:
+
+```cpp
+switchlink.setControlValue("relay", true);
+```
+
+This performs the same registered dispatch as an incoming control update: it writes the registered variable, invokes the callback, or updates the manually stored value. The value must be compatible with the registered type; unsafe conversions and unknown names are rejected. This is a **local device update only**: it does not write to Firebase or change the app-to-device `r_` direction.
 
 ### 3. Register a manually retrieved control
 
@@ -327,12 +350,12 @@ Copy the adjacent `secrets.h.example` to `secrets.h` and fill in your credential
 
 ### Current implementation boundary
 
-Implemented: Firebase email/password authentication, token servicing, asynchronous RTDB sensor writes, missing-path initialisation for registered sensors and controls, asynchronous control polling and dispatch, sensor variable/getter/manual registration, control variable/callback/manual registration, inferred and range-checked manual sensor value conversion, control value reads, fixed-capacity registries, duplicate/invalid-name rejection, generated `w_` and `r_` keys, and native registry tests.
+Implemented: Firebase email/password authentication, token servicing, asynchronous RTDB sensor writes, missing-path initialisation for registered sensors and controls, asynchronous control polling and dispatch, sensor variable/getter/manual registration and name-based reads, control variable/callback/manual registration and device-local updates, inferred and range-checked numeric conversions, manual control value reads, fixed-capacity registries, duplicate/invalid-name rejection, generated `w_` and `r_` keys, and native registry tests.
 
 Not implemented: SSE-based control subscriptions, labels/units metadata exchange, and an AVR bridge backend. The current backend uses asynchronous 1-second polling for controls.
 ## Native API test
 
-A host-side C++11 test covers sensor variable/getter/manual registration, control variable/callback/manual registration, captured callback context, inferred manual sensor updates with compatible casts and range rejection, manual control reads, local control dispatch, generated Firebase keys, duplicate/invalid-name rejection and registry limits. Build it from the repository root with:
+A host-side C++11 test covers sensor variable/getter/manual registration and named reads, string sensor reads, control variable/callback/manual registration, captured callback context, inferred manual sensor updates with compatible casts and range rejection, manual control reads and device-local control updates, generated Firebase keys, duplicate/invalid-name rejection and registry limits. Build it from the repository root with:
 
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
@@ -389,8 +412,10 @@ This project is intended to use the MIT License. The copyright holder is deliber
 Register and update a text sensor using the dedicated string API:
 
 ```cpp
+char lastPressed[64];
 switchlink.sensors().addString("lastPressed");
 switchlink.setSensorStringValue("lastPressed", "2026-12-04 01:50:32.427");
+switchlink.getSensorStringValue("lastPressed", lastPressed, sizeof(lastPressed));
 ```
 
 String sensors are manually updated, support up to 63 characters plus the null terminator, and are published to Firebase as JSON strings. They do not use the arithmetic `SwitchLinkValue` union or numeric conversion API.

@@ -41,6 +41,8 @@ SwitchLink allows users to assign display names and units in the app. Do not inv
 - Infer supported scalar types from sensor references.
 - Use explicit types for control callbacks where inference is ambiguous.
 - Separate sensor and control registration.
+- Provide named sensor reads for application logic that needs the currently registered value.
+- Permit device-local control updates through the same registered variable/callback/manual dispatch path used by remote commands; local updates do not write to the app-to-device `r_` Firebase path.
 - Keep labels/units separate from Firebase keys and JSON types.
 - Keep FirebaseClient types out of the public API.
 - Cooperative, non-blocking runtime; call `loop()` regularly.

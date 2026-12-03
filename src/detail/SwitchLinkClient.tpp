@@ -208,9 +208,29 @@ SwitchLinkClient::setSensorValue(const char* name, T value) {
 }
 
 template <typename T>
+typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
+SwitchLinkClient::setControlValue(const char* name, T value) {
+    typedef typename std::remove_cv<T>::type ValueT;
+    SwitchLinkValue encoded;
+    assignValue<ValueT>(value, encoded);
+    return setControlValueByName(name, valueType<ValueT>(), encoded);
+}
+
+template <typename T>
+typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorValue>::type
+SwitchLinkClient::getSensorValue(const char* name) const {
+    typedef typename std::remove_cv<T>::type ValueT;
+    SwitchLinkValue value;
+    SwitchLinkValueType registeredType = SwitchLinkValueType::Boolean;
+    const bool found = getSensorValueByName(name, value, registeredType);
+    const bool typeMatches = found && registeredType == valueType<ValueT>();
+    return SwitchLinkSensorValue(value, registeredType, typeMatches);
+}
+
+template <typename T>
 SwitchLinkControlValue::operator T() const {
     static_assert(std::is_arithmetic<T>::value,
-                  "Control values can only be converted to arithmetic types");
+                  "Numeric value proxies can only be converted to arithmetic types");
     if (!valid_) return T();
     switch (type_) {
         case SwitchLinkValueType::Boolean: return static_cast<T>(value_.booleanValue);
