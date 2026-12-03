@@ -217,7 +217,7 @@ if (ambientValue.isValid()) {
 }
 ```
 
-This reads the live registered variable, invokes its getter, or returns its manually stored value. String sensors remain on the dedicated string API and are read with `readSensorString()`.
+This reads the live registered variable, invokes its getter, or returns its manually stored value. String sensors remain on the dedicated string API and are read by name with `getSensorStringValue()` (or by registry index with `readSensorString()`).
 
 ### Sensor registration summary
 
@@ -412,8 +412,10 @@ This project is intended to use the MIT License. The copyright holder is deliber
 Register and update a text sensor using the dedicated string API:
 
 ```cpp
+char lastPressed[64];
 switchlink.sensors().addString("lastPressed");
 switchlink.setSensorStringValue("lastPressed", "2026-12-04 01:50:32.427");
+switchlink.getSensorStringValue("lastPressed", lastPressed, sizeof(lastPressed));
 ```
 
 String sensors are manually updated, support up to 63 characters plus the null terminator, and are published to Firebase as JSON strings. They do not use the arithmetic `SwitchLinkValue` union or numeric conversion API.
