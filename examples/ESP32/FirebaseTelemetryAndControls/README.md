@@ -33,22 +33,15 @@ pio run -e esp32dev -t upload
 pio device monitor
 ```
 
-The firmware registers one boolean callback control named `led`. In the
-SwitchLink app / Firebase Realtime Database, change:
+The firmware registers one boolean callback control named `led`. On first
+Firebase connection, SwitchLinkClient checks `/devicePowerMonitor/data/r_led`.
+If it is missing, the library creates it with the Boolean default `false`.
+If it already exists, its value is preserved and applied.
 
-```json
-{
-  "devicePowerMonitor": {
-    "data": {
-      "r_led": true
-    }
-  }
-}
-```
-
-Set `r_led` to JSON boolean `true` to drive GPIO13 HIGH, or `false` to
+After the device connects, change `r_led` in the SwitchLink app or Firebase
+Realtime Database to JSON boolean `true` to drive GPIO13 HIGH, or `false` to
 drive it LOW. Do not enter the strings `"true"` or `"false"`; they must be
-JSON booleans.
+JSON booleans. You do not need to create the JSON path manually.
 
 The main firmware calls `switchlink.loop()` continuously to service Firebase
 authentication and control polling. Serial output reports authentication and
