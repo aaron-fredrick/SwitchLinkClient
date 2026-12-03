@@ -75,5 +75,33 @@ int main() {
     assert(!capacityTest.lastSensorRegistrationSucceeded());
     assert(capacityTest.sensorCount() == SwitchLinkClient::MAX_SENSORS);
 
+    SwitchLinkClient controlTest;
+    bool relay = false;
+    int relayPin = 25;
+    int callbackValue = 0;
+    controlTest.controls()
+        .add("relay", relay)
+        .add("callbackRelay", [relayPin, &callbackValue](bool state) {
+            callbackValue = state ? relayPin : 0;
+        });
+    assert(controlTest.controlCount() == 2);
+
+    SwitchLinkControlInfo controlInfo;
+    assert(controlTest.controlInfo(0, controlInfo));
+    assert(strcmp(controlInfo.name, "relay") == 0);
+    assert(strcmp(controlInfo.firebaseKey, "r_relay") == 0);
+    assert(controlInfo.type == SwitchLinkValueType::Boolean);
+
+    SwitchLinkValue command;
+    command.booleanValue = true;
+    assert(controlTest.applyControlValue(0, command));
+    assert(relay);
+    assert(controlTest.applyControlValue(1, command));
+    assert(callbackValue == 25);
+
+    command.booleanValue = false;
+    assert(controlTest.applyControlValue(1, command));
+    assert(callbackValue == 0);
+
     return 0;
 }
