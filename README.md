@@ -2,6 +2,9 @@
 
 An open-source C++ client library for connecting embedded devices to the ThingsInNet SwitchLink mobile application through Firebase Realtime Database.
 
+**Author and maintainer:** Aaron Fredrick  
+**Organisation:** Green Stream
+
 > **Status:** Early development. Sensor and control registration APIs are implemented locally; Firebase authentication, network transport, telemetry publishing and live control subscriptions are not implemented yet.
 
 ## Goals
@@ -306,4 +309,6 @@ Do not commit Firebase API keys, user passwords, Wi-Fi credentials or private ce
 
 ## License
 
-TBD.
+This project is intended to use the MIT License. The copyright holder is deliberately left as a placeholder until ownership is confirmed as either Aaron Fredrick's personal work or company-owned work by Green Stream.
+
+**Before publishing or distributing a release:** replace `[COPYRIGHT HOLDER — CONFIRM OWNERSHIP]` in `LICENSE` with the correct legal copyright holder. Do not treat the placeholder as a final copyright notice.
