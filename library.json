@@ -1,36 +1,12 @@
 {
   "name": "SwitchLinkClient",
   "version": "0.1.0",
-  "description": "Builder-style embedded client for the ThingsInNet SwitchLink platform.",
-  "keywords": [
-    "switchlink",
-    "firebase",
-    "realtime-database",
-    "iot",
-    "arduino",
-    "esp32",
-    "stm32"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/aaron-fredrick/SwitchLinkClient.git"
-  },
-  "authors": [
-    {
-      "name": "Aaron Fredrick"
-    }
-  ],
+  "description": "Builder-style embedded client for ThingsInNet SwitchLink over Firebase Realtime Database.",
+  "keywords": ["iot", "firebase", "realtime-database", "switchlink", "arduino"],
+  "repository": {"type": "git", "url": "https://github.com/aaron-fredrick/SwitchLinkClient.git"},
+  "authors": [{"name": "Aaron Fredrick"}],
   "license": "TBD",
   "frameworks": "arduino",
   "platforms": "espressif32, espressif8266, ststm32, atmelsam, teensy, rp2040, giga, opta, renesas-ra",
-  "dependencies": [
-    {
-      "name": "FirebaseClient",
-      "owner": "mobizt",
-      "version": "^2.2.13"
-    }
-  ],
-  "build": {
-    "srcDir": "src"
-  }
+  "dependencies": [{"name": "FirebaseClient", "owner": "mobizt", "version": "^2.2.13"}]
 }
