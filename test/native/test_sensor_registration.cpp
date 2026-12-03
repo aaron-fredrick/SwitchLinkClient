@@ -103,6 +103,22 @@ int main() {
     assert(!capacityTest.lastSensorRegistrationSucceeded());
     assert(capacityTest.sensorCount() == SwitchLinkClient::MAX_SENSORS);
 
+    SwitchLinkClient stringSensorTest;
+    stringSensorTest.sensors().addString("lastPressed");
+    assert(stringSensorTest.lastSensorRegistrationSucceeded());
+    SwitchLinkSensorInfo stringInfo;
+    assert(stringSensorTest.sensorInfo(0, stringInfo));
+    assert(stringInfo.type == SwitchLinkValueType::StringValue);
+    assert(strcmp(stringInfo.firebaseKey, "w_lastPressed") == 0);
+    char timestamp[64];
+    assert(stringSensorTest.readSensorString(0, timestamp, sizeof(timestamp)));
+    assert(strcmp(timestamp, "") == 0);
+    assert(stringSensorTest.setSensorStringValue("lastPressed", "2026-12-04 01:50:32.427"));
+    assert(stringSensorTest.readSensorString(0, timestamp, sizeof(timestamp)));
+    assert(strcmp(timestamp, "2026-12-04 01:50:32.427") == 0);
+    assert(!stringSensorTest.setSensorStringValue("lastPressed", "this timestamp is deliberately much longer than the supported sixty-three character payload limit"));
+    assert(!stringSensorTest.setSensorStringValue("missing", "text"));
+
     SwitchLinkClient controlTest;
     bool relay = false;
     int relayPin = 25;
