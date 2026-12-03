@@ -13,18 +13,19 @@ SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
     : owner_(owner),
       asyncClient_(networkClient),
       auth_(apiKey, email, password),
+      databaseUrl_(databaseUrl),
       lastUpdateMs_(0),
       started_(false) {
     lastError_[0] = '\0';
     memset(sensorPending_, 0, sizeof(sensorPending_));
     memset(controlPending_, 0, sizeof(controlPending_));
-    database_.url(databaseUrl);
 }
 
 void SwitchLinkFirebaseBackend::begin() {
     if (started_) return;
-    app_.getApp<RealtimeDatabase>(database_);
     initializeApp(asyncClient_, app_, getAuth(auth_), authResult_);
+    app_.getApp<RealtimeDatabase>(database_);
+    database_.url(databaseUrl_);
     started_ = true;
 }
 
