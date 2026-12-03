@@ -159,6 +159,25 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
     return false;
 }
 
+SwitchLinkSensorValue SwitchLinkClient::getSensorValue(const char* name) const {
+    SwitchLinkValue value;
+    SwitchLinkValueType type = SwitchLinkValueType::Boolean;
+    const bool valid = getSensorValueByName(name, value, type);
+    return SwitchLinkSensorValue(value, type, valid);
+}
+
+bool SwitchLinkClient::getSensorValueByName(
+    const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const {
+    if (name == 0) return false;
+    for (size_t i = 0; i < sensorCount_; ++i) {
+        if (strcmp(sensors_[i].info.name, name) != 0) continue;
+        type = sensors_[i].info.type;
+        if (type == SwitchLinkValueType::StringValue) return false;
+        return readSensor(i, value);
+    }
+    return false;
+}
+
 bool SwitchLinkClient::readSensorString(size_t index, char* destination, size_t capacity) const {
     if (index >= sensorCount_ || destination == 0 || capacity == 0 ||
         sensors_[index].info.type != SwitchLinkValueType::StringValue) return false;
@@ -461,6 +480,18 @@ bool SwitchLinkClient::setManualSensorValue(
         entry.manualValue = converted;
         entry.hasManualValue = true;
         return true;
+    }
+    return false;
+}
+
+bool SwitchLinkClient::setControlValueByName(
+    const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value) {
+    if (name == 0) return false;
+    for (size_t i = 0; i < controlCount_; ++i) {
+        if (strcmp(controls_[i].info.name, name) != 0) continue;
+        SwitchLinkValue converted;
+        if (!convertSensorValue(sourceType, value, controls_[i].info.type, converted)) return false;
+        return applyControlValue(i, converted);
     }
     return false;
 }
