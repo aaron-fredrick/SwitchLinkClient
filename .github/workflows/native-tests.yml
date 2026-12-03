@@ -1,0 +1,19 @@
+name: Native API tests
+
+on:
+  push:
+    branches:
+      - feature/core-scaffold
+  pull_request:
+    branches:
+      - feature/core-scaffold
+
+jobs:
+  native-cpp11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native API test
+        run: g++ -std=c++11 -Wall -Wextra -Werror -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
+      - name: Run native API test
+        run: ./sensor_test
