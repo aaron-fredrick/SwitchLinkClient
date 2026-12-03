@@ -10,8 +10,8 @@ static const char* FIREBASE_DATABASE_URL = "https://compile-test-default-rtdb.fi
 static const char* FIREBASE_EMAIL = "compile-test@example.com";
 static const char* FIREBASE_PASSWORD = "compile-test-password";
 
-SwitchLinkClient switchlink;
 WiFiClientSecure networkClient;
+SwitchLinkClient switchlink;
 float voltage = 230.0f;
 bool relayState = false;
 
