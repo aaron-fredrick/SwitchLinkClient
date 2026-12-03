@@ -253,7 +253,6 @@ private:
     template <typename T> static T extractValue(const SwitchLinkValue& value);
     template <typename T> static void writeControlReference(void* destination, const SwitchLinkValue& value);
     template <typename T, typename Callback> static void invokeControlCallback(void* callback, const SwitchLinkValue& value);
-    bool addReferenceControl(const char* name, void* reference, SwitchLinkValueType type, void (*writer)(void*, const SwitchLinkValue&));
     bool addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&), const SwitchLinkValue& initialValue);
     bool setManualSensorValue(const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value);
     static bool convertSensorValue(SwitchLinkValueType sourceType, const SwitchLinkValue& source,
