@@ -298,7 +298,23 @@ Each client supports up to 16 controls. Names follow Firebase key restrictions, 
 
 ## Example application
 
-A complete ESP32 example is available at [`examples/ESP32/FirebaseTelemetryAndControls/FirebaseTelemetryAndControls.ino`](examples/ESP32/FirebaseTelemetryAndControls/FirebaseTelemetryAndControls.ino). It demonstrates:
+A complete ESP32 example is available at [`examples/ESP32/FirebaseTelemetryAndControls/FirebaseTelemetryAndControls.ino`](examples/ESP32/FirebaseTelemetryAndControls/FirebaseTelemetryAndControls.ino).
+
+The same example is available as a standalone **PlatformIO project** in
+[`examples/ESP32/FirebaseTelemetryAndControls/`](examples/ESP32/FirebaseTelemetryAndControls/).
+Open that directory in VS Code with the PlatformIO extension, copy
+`include/secrets.h.example` to `include/secrets.h`, fill in credentials, then run:
+
+```sh
+pio run
+pio run -t upload
+pio device monitor
+```
+
+The PlatformIO project uses the local repository as its SwitchLinkClient
+dependency and pins Mobizt FirebaseClient to 2.2.13. Its complete setup
+instructions are in the example's [README](examples/ESP32/FirebaseTelemetryAndControls/README.md).
+ It demonstrates:
 
 - Sensor variable, getter and manual-value registration.
 - Control variable, callback and manually retrieved control registration.
