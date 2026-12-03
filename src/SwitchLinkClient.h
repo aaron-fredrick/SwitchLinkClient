@@ -8,6 +8,7 @@
 #include <utility>
 
 class SwitchLinkClient;
+class Client;
 
 enum class SwitchLinkValueType : uint8_t {
     Boolean,
@@ -126,17 +127,39 @@ private:
     SwitchLinkClient* client_;
 };
 
+
+class SwitchLinkFirebaseBuilder {
+public:
+    SwitchLinkFirebaseBuilder& apiKey(const char* value);
+    SwitchLinkFirebaseBuilder& databaseUrl(const char* value);
+    SwitchLinkFirebaseBuilder& email(const char* value);
+    SwitchLinkFirebaseBuilder& password(const char* value);
+    SwitchLinkFirebaseBuilder& client(Client& networkClient);
+
+private:
+    friend class SwitchLinkClient;
+    explicit SwitchLinkFirebaseBuilder(SwitchLinkClient& client) : client_(&client) {}
+    SwitchLinkClient* client_;
+};
+
 class SwitchLinkClient {
 public:
     static const size_t MAX_SENSORS = 16;
     static const size_t MAX_CONTROLS = 16;
     static const size_t MAX_CONTROL_NAME_LENGTH = 31;
     static const size_t MAX_SENSOR_NAME_LENGTH = 31;
+    static const size_t FIREBASE_API_KEY_CAPACITY = 128;
+    static const size_t FIREBASE_DATABASE_URL_CAPACITY = 256;
+    static const size_t FIREBASE_EMAIL_CAPACITY = 128;
+    static const size_t FIREBASE_PASSWORD_CAPACITY = 128;
 
     SwitchLinkClient();
 
     // Set the device root name. This does not connect to Firebase.
     SwitchLinkClient& begin(const char* deviceName);
+
+    // Configure Firebase Realtime Database credentials and the caller-owned network client.
+    SwitchLinkFirebaseBuilder firebase();
 
     // Start the sensor-registration builder.
     SwitchLinkSensorBuilder sensors();
@@ -145,8 +168,10 @@ public:
     // Process pending network and Firebase work.
     void loop();
 
-    // Connection is not implemented yet; currently validates configuration.
+    // Currently validates the complete Firebase configuration; networking is not implemented yet.
     bool connect();
+    bool lastFirebaseConfigurationSucceeded() const;
+    bool firebaseConfigurationComplete() const;
 
     const char* deviceName() const;
     size_t sensorCount() const;
@@ -174,6 +199,7 @@ public:
 private:
     friend class SwitchLinkSensorBuilder;
     friend class SwitchLinkControlBuilder;
+    friend class SwitchLinkFirebaseBuilder;
 
     union CallbackStorage {
         long double alignment;
@@ -222,6 +248,8 @@ private:
     bool addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&));
     bool setManualSensorValue(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value);
     bool getManualControlValue(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const;
+    bool setFirebaseString(char* destination, size_t capacity, const char* value, uint8_t fieldMask);
+    void setFirebaseNetworkClient(Client& networkClient);
 
     bool addReferenceSensor(const char* name, const void* reference,
                             SwitchLinkValueType type,
@@ -244,6 +272,13 @@ private:
     size_t controlCount_;
     bool lastSensorRegistrationSucceeded_;
     bool lastControlRegistrationSucceeded_;
+    char firebaseApiKey_[FIREBASE_API_KEY_CAPACITY];
+    char firebaseDatabaseUrl_[FIREBASE_DATABASE_URL_CAPACITY];
+    char firebaseEmail_[FIREBASE_EMAIL_CAPACITY];
+    char firebasePassword_[FIREBASE_PASSWORD_CAPACITY];
+    Client* firebaseNetworkClient_;
+    uint8_t firebaseConfigMask_;
+    bool lastFirebaseConfigurationSucceeded_;
 };
 
 #include "detail/SwitchLinkClient.tpp"
