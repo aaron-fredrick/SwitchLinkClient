@@ -2,6 +2,8 @@
 #include <assert.h>
 #include <string.h>
 
+class Client {};
+
 static float readFrequency() {
     return 50.0f;
 }
@@ -12,6 +14,30 @@ int main() {
     int current = 2;
 
     client.begin("devicePowerMonitor");
+
+    Client networkClient;
+    client.firebase()
+        .apiKey("test-api-key")
+        .databaseUrl("https://example-default-rtdb.firebaseio.com")
+        .email("device@example.com")
+        .password("test-password")
+        .client(networkClient);
+    assert(client.lastFirebaseConfigurationSucceeded());
+    assert(client.firebaseConfigurationComplete());
+    assert(client.connect());
+
+    SwitchLinkClient invalidFirebaseConfig;
+    invalidFirebaseConfig.begin("device");
+    Client invalidNetworkClient;
+    invalidFirebaseConfig.firebase()
+        .apiKey("valid-key")
+        .databaseUrl("https://example-default-rtdb.firebaseio.com")
+        .email("device@example.com")
+        .password("");
+    invalidFirebaseConfig.firebase().client(invalidNetworkClient);
+    assert(!invalidFirebaseConfig.lastFirebaseConfigurationSucceeded());
+    assert(!invalidFirebaseConfig.firebaseConfigurationComplete());
+    assert(!invalidFirebaseConfig.connect());
 
     client.sensors()
         .add("voltage", voltage)
