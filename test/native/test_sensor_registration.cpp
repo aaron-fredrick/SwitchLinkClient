@@ -104,5 +104,36 @@ int main() {
     assert(controlTest.applyControlValue(1, command));
     assert(callbackValue == 0);
 
+    SwitchLinkClient manualTest;
+    manualTest.sensors().add<float>("ambient", nullptr);
+    manualTest.controls().add<bool>("remoteRelay", nullptr);
+    assert(manualTest.sensorCount() == 1);
+    assert(manualTest.controlCount() == 1);
+
+    SwitchLinkSensorInfo manualSensorInfo;
+    assert(manualTest.sensorInfo(0, manualSensorInfo));
+    assert(strcmp(manualSensorInfo.firebaseKey, "w_ambient") == 0);
+    assert(manualSensorInfo.type == SwitchLinkValueType::Float);
+
+    SwitchLinkControlInfo manualControlInfo;
+    assert(manualTest.controlInfo(0, manualControlInfo));
+    assert(strcmp(manualControlInfo.firebaseKey, "r_remoteRelay") == 0);
+    assert(manualControlInfo.type == SwitchLinkValueType::Boolean);
+
+    SwitchLinkValue manualValue;
+    assert(!manualTest.readSensor(0, manualValue));
+    assert(manualTest.setSensorValue<float>("ambient", 24.75f));
+    assert(manualTest.readSensor(0, manualValue));
+    assert(manualValue.floatValue == 24.75f);
+    assert(!manualTest.setSensorValue<double>("ambient", 24.75));
+
+    bool remoteRelay = false;
+    assert(!manualTest.getControlValue<bool>("remoteRelay", remoteRelay));
+    manualValue.booleanValue = true;
+    assert(manualTest.applyControlValue(0, manualValue));
+    assert(manualTest.getControlValue<bool>("remoteRelay", remoteRelay));
+    assert(remoteRelay);
+    assert(!manualTest.getControlValue<int>("remoteRelay", current));
+
     return 0;
 }
