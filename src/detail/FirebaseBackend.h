@@ -28,6 +28,7 @@ private:
     UserAuth auth_;
     FirebaseApp app_;
     RealtimeDatabase database_;
+    String databaseUrl_;
     AsyncResult authResult_;
     AsyncResult sensorResults_[SwitchLinkClient::MAX_SENSORS];
     AsyncResult controlResults_[SwitchLinkClient::MAX_CONTROLS];
