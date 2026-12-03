@@ -1,6 +1,9 @@
 #include "SwitchLinkClient.h"
 #include "detail/FirebaseBackend.h"
 #include <new>
+#include <float.h>
+#include <limits.h>
+#include <math.h>
 
 SwitchLinkClient::SwitchLinkClient()
     : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false),
@@ -235,13 +238,157 @@ bool SwitchLinkClient::addSensorEntry(const char* name, SwitchLinkValueType type
     return true;
 }
 
-bool SwitchLinkClient::setManualSensorValue(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value) {
+bool SwitchLinkClient::convertSensorValue(
+    SwitchLinkValueType sourceType, const SwitchLinkValue& source,
+    SwitchLinkValueType targetType, SwitchLinkValue& target) {
+    if (sourceType == targetType) {
+        target = source;
+        return true;
+    }
+
+    const bool sourceSigned = sourceType == SwitchLinkValueType::Int8 ||
+        sourceType == SwitchLinkValueType::Int16 ||
+        sourceType == SwitchLinkValueType::Int32 ||
+        sourceType == SwitchLinkValueType::Int64;
+    const bool sourceUnsigned = sourceType == SwitchLinkValueType::UInt8 ||
+        sourceType == SwitchLinkValueType::UInt16 ||
+        sourceType == SwitchLinkValueType::UInt32 ||
+        sourceType == SwitchLinkValueType::UInt64;
+    const bool sourceFloat = sourceType == SwitchLinkValueType::Float ||
+        sourceType == SwitchLinkValueType::Double;
+
+    if (targetType == SwitchLinkValueType::Boolean || sourceType == SwitchLinkValueType::Boolean)
+        return false;
+
+    if (targetType == SwitchLinkValueType::Float || targetType == SwitchLinkValueType::Double) {
+        long double numeric = 0;
+        if (sourceSigned) {
+            switch (sourceType) {
+                case SwitchLinkValueType::Int8: numeric = source.int8Value; break;
+                case SwitchLinkValueType::Int16: numeric = source.int16Value; break;
+                case SwitchLinkValueType::Int32: numeric = source.int32Value; break;
+                default: numeric = static_cast<long double>(source.int64Value); break;
+            }
+        } else if (sourceUnsigned) {
+            switch (sourceType) {
+                case SwitchLinkValueType::UInt8: numeric = source.uint8Value; break;
+                case SwitchLinkValueType::UInt16: numeric = source.uint16Value; break;
+                case SwitchLinkValueType::UInt32: numeric = source.uint32Value; break;
+                default: numeric = static_cast<long double>(source.uint64Value); break;
+            }
+        } else if (sourceFloat) {
+            numeric = sourceType == SwitchLinkValueType::Float
+                ? static_cast<long double>(source.floatValue)
+                : static_cast<long double>(source.doubleValue);
+        } else {
+            return false;
+        }
+
+        if (targetType == SwitchLinkValueType::Float) {
+            if (numeric > FLT_MAX || numeric < -FLT_MAX) return false;
+            target.floatValue = static_cast<float>(numeric);
+        } else {
+            target.doubleValue = static_cast<double>(numeric);
+        }
+        return true;
+    }
+
+    // Integer targets accept only integer sources. This avoids silently truncating
+    // fractional sensor readings. 64-bit integer conversions remain exact.
+    if (!sourceSigned && !sourceUnsigned) return false;
+
+    if (targetType == SwitchLinkValueType::Int8 ||
+        targetType == SwitchLinkValueType::Int16 ||
+        targetType == SwitchLinkValueType::Int32 ||
+        targetType == SwitchLinkValueType::Int64) {
+        int64_t signedValue = 0;
+        if (sourceSigned) {
+            switch (sourceType) {
+                case SwitchLinkValueType::Int8: signedValue = source.int8Value; break;
+                case SwitchLinkValueType::Int16: signedValue = source.int16Value; break;
+                case SwitchLinkValueType::Int32: signedValue = source.int32Value; break;
+                default: signedValue = source.int64Value; break;
+            }
+        } else {
+            uint64_t unsignedValue = 0;
+            switch (sourceType) {
+                case SwitchLinkValueType::UInt8: unsignedValue = source.uint8Value; break;
+                case SwitchLinkValueType::UInt16: unsignedValue = source.uint16Value; break;
+                case SwitchLinkValueType::UInt32: unsignedValue = source.uint32Value; break;
+                default: unsignedValue = source.uint64Value; break;
+            }
+            if (unsignedValue > static_cast<uint64_t>(INT64_MAX)) return false;
+            signedValue = static_cast<int64_t>(unsignedValue);
+        }
+
+        switch (targetType) {
+            case SwitchLinkValueType::Int8:
+                if (signedValue < INT8_MIN || signedValue > INT8_MAX) return false;
+                target.int8Value = static_cast<int8_t>(signedValue); return true;
+            case SwitchLinkValueType::Int16:
+                if (signedValue < INT16_MIN || signedValue > INT16_MAX) return false;
+                target.int16Value = static_cast<int16_t>(signedValue); return true;
+            case SwitchLinkValueType::Int32:
+                if (signedValue < INT32_MIN || signedValue > INT32_MAX) return false;
+                target.int32Value = static_cast<int32_t>(signedValue); return true;
+            case SwitchLinkValueType::Int64:
+                target.int64Value = signedValue; return true;
+            default: return false;
+        }
+    }
+
+    if (targetType == SwitchLinkValueType::UInt8 ||
+        targetType == SwitchLinkValueType::UInt16 ||
+        targetType == SwitchLinkValueType::UInt32 ||
+        targetType == SwitchLinkValueType::UInt64) {
+        uint64_t unsignedValue = 0;
+        if (sourceUnsigned) {
+            switch (sourceType) {
+                case SwitchLinkValueType::UInt8: unsignedValue = source.uint8Value; break;
+                case SwitchLinkValueType::UInt16: unsignedValue = source.uint16Value; break;
+                case SwitchLinkValueType::UInt32: unsignedValue = source.uint32Value; break;
+                default: unsignedValue = source.uint64Value; break;
+            }
+        } else {
+            int64_t signedValue = 0;
+            switch (sourceType) {
+                case SwitchLinkValueType::Int8: signedValue = source.int8Value; break;
+                case SwitchLinkValueType::Int16: signedValue = source.int16Value; break;
+                case SwitchLinkValueType::Int32: signedValue = source.int32Value; break;
+                default: signedValue = source.int64Value; break;
+            }
+            if (signedValue < 0) return false;
+            unsignedValue = static_cast<uint64_t>(signedValue);
+        }
+
+        switch (targetType) {
+            case SwitchLinkValueType::UInt8:
+                if (unsignedValue > UINT8_MAX) return false;
+                target.uint8Value = static_cast<uint8_t>(unsignedValue); return true;
+            case SwitchLinkValueType::UInt16:
+                if (unsignedValue > UINT16_MAX) return false;
+                target.uint16Value = static_cast<uint16_t>(unsignedValue); return true;
+            case SwitchLinkValueType::UInt32:
+                if (unsignedValue > UINT32_MAX) return false;
+                target.uint32Value = static_cast<uint32_t>(unsignedValue); return true;
+            case SwitchLinkValueType::UInt64:
+                target.uint64Value = unsignedValue; return true;
+            default: return false;
+        }
+    }
+    return false;
+}
+
+bool SwitchLinkClient::setManualSensorValue(
+    const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value) {
     if (name == 0) return false;
     for (size_t i = 0; i < sensorCount_; ++i) {
         SensorEntry& entry = sensors_[i];
         if (strcmp(entry.info.name, name) != 0) continue;
-        if (!entry.usesManualValue || entry.info.type != type) return false;
-        entry.manualValue = value;
+        if (!entry.usesManualValue) return false;
+        SwitchLinkValue converted;
+        if (!convertSensorValue(sourceType, value, entry.info.type, converted)) return false;
+        entry.manualValue = converted;
         entry.hasManualValue = true;
         return true;
     }
