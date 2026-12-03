@@ -2,7 +2,7 @@
 
 An open-source C++ client library for connecting embedded devices to the ThingsInNet SwitchLink mobile application through Firebase Realtime Database.
 
-> **Status:** Early development. The sensor-registration API is implemented locally; Firebase authentication, network transport, telemetry publishing and control handling are not implemented yet.
+> **Status:** Early development. Sensor and control registration APIs are implemented locally; Firebase authentication, network transport, telemetry publishing and live control subscriptions are not implemented yet.
 
 ## Goals
 
@@ -128,21 +128,50 @@ Registration and publication are separate operations: adding a sensor registers 
 
 ## Controls
 
-Controls are values written by the SwitchLink app and consumed by the device. They use the **`r_`** prefix.
+Controls are values written by the SwitchLink app and consumed by the device. They use the **`r_`** prefix. The control builder supports variable-based and callback-based registration.
 
-The intended API uses an explicit value type and a callback that receives the requested value:
+### 1. Register a variable
+
+Declare an ordinary application variable and pass it by non-const reference:
 
 ```cpp
-void onRelayCommand(bool requestedState) {
-    // Apply the requested state to the relay hardware.
-}
+bool relayState = false;
+int motorSpeed = 0;
 
-switchlink
-    .controls()
-    .add<bool>("relay", onRelayCommand);
+switchlink.controls()
+    .add("relay", relayState)
+    .add("motorSpeed", motorSpeed);
 ```
 
-The library listens for `r_relay` and invokes the callback when a new boolean command is received. Receiving a command does not by itself prove that the hardware successfully applied it; application code remains responsible for handling the hardware operation.
+- The compiler deduces the variable type.
+- When the backend receives a Firebase update, it writes the decoded value into the registered variable.
+- The variable must remain alive and writable for the lifetime of its registration.
+- Temporary and const variables are not supported.
+
+### 2. Register a callback
+
+Specify the control value type explicitly. This is intentional: C++11 cannot portably deduce a lambda's parameter type.
+
+```cpp
+int relayPin = 25;
+
+switchlink.controls().add<bool>(
+    "relay",
+    [relayPin](bool state) {
+        digitalWrite(relayPin, state ? HIGH : LOW);
+    }
+);
+```
+
+The callback receives exactly one argument: the value decoded from Firebase. Use the lambda capture list for additional application context; captured values are local to the device and are not sent through Firebase.
+
+Callbacks must return `void`, be trivially copyable and trivially destructible, and fit within the 32-byte inline storage. This supports function pointers and typical small capturing lambdas without dynamic allocation. The future network backend should queue incoming updates and dispatch callbacks from `loop()`, rather than invoke application code from an asynchronous network event.
+
+### Control dispatch boundary
+
+`applyControlValue(index, value)` is the local dispatch entry point intended for the Firebase backend. It updates the registered variable or invokes its callback. It does not connect to Firebase, subscribe to `r_` keys, or decode RTDB JSON.
+
+Each client supports up to 16 controls. Names follow Firebase key restrictions, and the library generates `r_<name>` automatically.
 
 ## Intended end-to-end API shape
 
@@ -188,9 +217,9 @@ The builder API is still evolving. Labels and units are local registration metad
 
 ### Current implementation boundary
 
-Implemented: `begin()`, `sensors()`, all three sensor `.add()` forms, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` Firebase keys, type metadata and reading the current registered value locally.
+Implemented: `begin()`, sensor variable/getter registration, control variable/callback registration, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
 
-Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, controls/`r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
+Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, live `r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
 
 ## Native API test
 
