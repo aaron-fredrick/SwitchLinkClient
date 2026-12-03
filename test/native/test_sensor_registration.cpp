@@ -9,13 +9,13 @@ static float readFrequency() {
 }
 
 int main() {
+    Client networkClient;
     SwitchLinkClient client;
     float voltage = 230.0f;
     int current = 2;
 
     client.begin("devicePowerMonitor");
 
-    Client networkClient;
     client.firebase()
         .apiKey("test-api-key")
         .databaseUrl("https://example-default-rtdb.firebaseio.com")
@@ -28,9 +28,9 @@ int main() {
     assert(!client.isConnected()); // Native backend stub does not claim a Firebase session.
     assert(client.firebaseError() != 0);
 
+    Client invalidNetworkClient;
     SwitchLinkClient invalidFirebaseConfig;
     invalidFirebaseConfig.begin("device");
-    Client invalidNetworkClient;
     invalidFirebaseConfig.firebase()
         .apiKey("valid-key")
         .databaseUrl("https://example-default-rtdb.firebaseio.com")
