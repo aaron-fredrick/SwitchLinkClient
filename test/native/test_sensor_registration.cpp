@@ -127,13 +127,18 @@ int main() {
     assert(manualValue.floatValue == 24.75f);
     assert(!manualTest.setSensorValue<double>("ambient", 24.75));
 
-    bool remoteRelay = false;
-    assert(!manualTest.getControlValue<bool>("remoteRelay", remoteRelay));
+    SwitchLinkControlValue unavailable = manualTest.getControlValue("remoteRelay");
+    assert(!unavailable.isValid());
+
     manualValue.booleanValue = true;
     assert(manualTest.applyControlValue(0, manualValue));
-    assert(manualTest.getControlValue<bool>("remoteRelay", remoteRelay));
+    SwitchLinkControlValue received = manualTest.getControlValue("remoteRelay");
+    assert(received.isValid());
+    bool remoteRelay = received;
     assert(remoteRelay);
-    assert(!manualTest.getControlValue<int>("remoteRelay", current));
+
+    bool directRelay = manualTest.getControlValue("remoteRelay");
+    assert(directRelay);
 
     return 0;
 }
