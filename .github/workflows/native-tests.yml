@@ -17,3 +17,5 @@ jobs:
         run: g++ -std=c++11 -Wall -Wextra -Werror -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
       - name: Run native API test
         run: ./sensor_test
+
+# Keep this workflow focused on the allocation-free C++11 public API.
