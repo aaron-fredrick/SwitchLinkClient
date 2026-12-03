@@ -10,6 +10,7 @@
 #include "secrets.h"
 
 static const uint8_t LED_PIN = 13;
+static const uint8_t RELAY_PIN = 25;
 static const uint8_t SWITCH_PINS[4] = {34, 35, 39, 36};
 
 
@@ -106,6 +107,8 @@ void setup() {
     Serial.begin(115200);
     pinMode(LED_PIN, OUTPUT);
     digitalWrite(LED_PIN, LOW);
+    pinMode(RELAY_PIN, OUTPUT);
+    digitalWrite(RELAY_PIN, HIGH); // Active-low relay: HIGH keeps it de-energised.
 
     registerSwitchSensors();
     registerSwitchInputs();
@@ -141,11 +144,18 @@ void setup() {
 #endif
         ;
 
-    switchlink.controls().add<bool>("led", [](bool enabled) {
-        digitalWrite(LED_PIN, enabled ? HIGH : LOW);
-        Serial.print("[CONTROL] led: ");
-        Serial.println(enabled ? "ON" : "OFF");
-    });
+    switchlink.controls()
+        .add<bool>("led", [](bool enabled) {
+            digitalWrite(LED_PIN, enabled ? HIGH : LOW);
+            Serial.print("[CONTROL] led: ");
+            Serial.println(enabled ? "ON" : "OFF");
+        })
+        .add<bool>("relay", [](bool enabled) {
+            // The relay module is active-low: LOW energises the relay.
+            digitalWrite(RELAY_PIN, enabled ? LOW : HIGH);
+            Serial.print("[CONTROL] relay: ");
+            Serial.println(enabled ? "ON" : "OFF");
+        });
 
     if (!switchlink.connect()) {
         Serial.println("SwitchLink backend failed to start. Check configuration.");
