@@ -134,6 +134,7 @@ public:
     size_t controlCount() const;
     bool controlInfo(size_t index, SwitchLinkControlInfo& info) const;
     bool applyControlValue(size_t index, const SwitchLinkValue& value);
+    bool lastControlRegistrationSucceeded() const;
 
 private:
     friend class SwitchLinkSensorBuilder;
@@ -199,6 +200,7 @@ private:
     size_t sensorCount_;
     size_t controlCount_;
     bool lastSensorRegistrationSucceeded_;
+    bool lastControlRegistrationSucceeded_;
 };
 
 // ---- Template implementation ------------------------------------------------
