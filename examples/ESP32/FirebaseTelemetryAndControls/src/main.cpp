@@ -5,23 +5,18 @@
 #include <string.h>
 #include "secrets.h"
 
-static const uint8_t RELAY_PIN = 25;
+static const uint8_t LED_PIN = 13;
 
 WiFiClientSecure firebaseNetworkClient;
 SwitchLinkClient switchlink;
 
-float voltage = 230.0f;
-bool relayState = false;
 bool reportedReady = false;
-bool lastManualRelay = false;
-bool hasManualRelay = false;
 char lastPrintedError[128] = { 0 };
-uint32_t lastSampleMs = 0;
 
 void setup() {
     Serial.begin(115200);
-    pinMode(RELAY_PIN, OUTPUT);
-    digitalWrite(RELAY_PIN, LOW);
+    pinMode(LED_PIN, OUTPUT);
+    digitalWrite(LED_PIN, LOW);
 
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -44,20 +39,11 @@ void setup() {
         .password(FIREBASE_DEVICE_PASSWORD)
         .client(firebaseNetworkClient);
 
-    // Device -> Firebase -> SwitchLink app (w_ keys).
-    switchlink.sensors()
-        .add("voltage", voltage)
-        .add("frequency", []() { return 50.0f; })
-        .add<float>("ambient", nullptr);
-    switchlink.setSensorValue("ambient", 25.0);
-
-    // SwitchLink app -> Firebase -> device (r_ keys).
-    switchlink.controls()
-        .add("relay", relayState)
-        .add<bool>("relayCallback", [](bool enabled) {
-            digitalWrite(RELAY_PIN, enabled ? HIGH : LOW);
-        })
-        .add<bool>("manualRelay", nullptr);
+    // Firebase: /devicePowerMonitor/data/r_led
+    // Set this value to true or false in the SwitchLink app / RTDB.
+    switchlink.controls().add<bool>("led", [](bool enabled) {
+        digitalWrite(LED_PIN, enabled ? HIGH : LOW);
+    });
 
     if (!switchlink.connect()) {
         Serial.println("SwitchLink backend failed to start. Check configuration.");
@@ -67,18 +53,12 @@ void setup() {
 }
 
 void loop() {
+    // Services authentication and polls the r_led control.
     switchlink.loop();
-
-    const uint32_t now = millis();
-    if (static_cast<uint32_t>(now - lastSampleMs) >= 1000) {
-        lastSampleMs = now;
-        voltage += 0.1f;
-        if (voltage > 240.0f) voltage = 230.0f;
-    }
 
     if (switchlink.isConnected() && !reportedReady) {
         reportedReady = true;
-        Serial.println("Firebase authenticated; SwitchLink runtime active");
+        Serial.println("Firebase authenticated; waiting for r_led");
     }
 
     const char* error = switchlink.firebaseError();
@@ -87,16 +67,5 @@ void loop() {
         lastPrintedError[sizeof(lastPrintedError) - 1] = '\0';
         Serial.print("Firebase: ");
         Serial.println(error);
-    }
-
-    SwitchLinkControlValue manualRelay = switchlink.getControlValue("manualRelay");
-    if (manualRelay.isValid()) {
-        const bool value = static_cast<bool>(manualRelay);
-        if (!hasManualRelay || value != lastManualRelay) {
-            hasManualRelay = true;
-            lastManualRelay = value;
-            Serial.print("manualRelay = ");
-            Serial.println(value ? "true" : "false");
-        }
     }
 }
