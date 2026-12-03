@@ -25,6 +25,8 @@ int main() {
     assert(client.lastFirebaseConfigurationSucceeded());
     assert(client.firebaseConfigurationComplete());
     assert(client.connect());
+    assert(!client.isConnected()); // Native backend stub does not claim a Firebase session.
+    assert(client.firebaseError() != 0);
 
     SwitchLinkClient invalidFirebaseConfig;
     invalidFirebaseConfig.begin("device");
