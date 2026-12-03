@@ -121,7 +121,7 @@ Credential capacity limits (including the terminating null byte) are 128 bytes f
 - Sensors are read and written to `/<device-name>/data/w_<name>` every 1000 ms.
 - Controls are read from `/<device-name>/data/r_<name>` every 1000 ms.
 - Control values are dispatched through the existing registry: variables are updated, callbacks are invoked, and `nullptr` registrations store the latest value for `getControlValue()`.
-- Requests are asynchronous and the runtime does not call `delay()` or block while waiting for Firebase.
+- Requests are asynchronous and the runtime does not call `delay()` or block while waiting for Firebase. The backend is allocated once on the heap during `connect()`, and FirebaseClient uses internal dynamic task storage; this is not a zero-heap implementation.
 - Boolean values must arrive as JSON booleans. Integer controls require JSON integers and are range-checked. Floating-point controls accept JSON numeric values. Strings, arrays, objects, nulls and out-of-range values are ignored.
 - A sensor registered with a manual `nullptr` source is not published until its first successful `setSensorValue()`.
 - This initial backend uses periodic control polling rather than SSE. A caller-owned Arduino `Client` (normally a TLS client such as `WiFiClientSecure`) is used for all requests.
