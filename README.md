@@ -114,6 +114,22 @@ Here, `float` explicitly declares the sensor's value type. This is useful when y
 
 The returned value must be compatible with the declared type. The implementation will validate this contract rather than silently changing the value's meaning.
 
+### 4. Register a manually updated sensor
+
+Register the type without supplying a variable or getter:
+
+```cpp
+switchlink.sensors().add<float>("ambient", nullptr);
+```
+
+Update the value when the application has a new reading:
+
+```cpp
+switchlink.setSensorValue<float>("ambient", readTemperature());
+```
+
+The sensor is registered with its `w_ambient` key and explicit `float` type. `readSensor()` returns the manually supplied value after the first successful update; before that, it returns `false`. The supplied type must match the registration type.
+
 ### Sensor registration summary
 
 | Form | What is passed | How the current value is obtained |
@@ -121,6 +137,7 @@ The returned value must be compatible with the declared type. The implementation
 | `.add("voltage", voltage)` | Variable | Read from the registered variable |
 | `.add("voltage", getter)` | Getter callable | Invoke getter; deduce return type |
 | `.add<float>("voltage", getter)` | Typed getter callable | Invoke getter; use explicit `float` type |
+| `.add<float>("ambient", nullptr)` | Type only | Set later with `setSensorValue<float>()` |
 
 All three forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
 
@@ -167,6 +184,26 @@ The callback receives exactly one argument: the value decoded from Firebase. Use
 
 Callbacks must return `void`, be trivially copyable and trivially destructible, and fit within the 32-byte inline storage. This supports function pointers and typical small capturing lambdas without dynamic allocation. The future network backend should queue incoming updates and dispatch callbacks from `loop()`, rather than invoke application code from an asynchronous network event.
 
+### 3. Register a manually retrieved control
+
+A control can be registered with its type but without a variable or callback:
+
+```cpp
+switchlink.controls().add<bool>("remoteRelay", nullptr);
+```
+
+When the backend delivers a control update, the client stores the latest value. Retrieve it from application code:
+
+```cpp
+bool relayCommand = false;
+
+if (switchlink.getControlValue<bool>("remoteRelay", relayCommand)) {
+    digitalWrite(RELAY_PIN, relayCommand ? HIGH : LOW);
+}
+```
+
+`getControlValue()` returns `false` until an update has been applied, when the name is unknown, or when the requested C++ type does not match the registered type. The API does not poll Firebase itself; the backend integration must call the existing control-dispatch path when an update arrives.
+
 ### Control dispatch boundary
 
 `applyControlValue(index, value)` is the local dispatch entry point intended for the Firebase backend. It updates the registered variable or invokes its callback. It does not connect to Firebase, subscribe to `r_` keys, or decode RTDB JSON.
@@ -204,7 +241,7 @@ void loop() {
 
 ### Current implementation boundary
 
-Implemented: `begin()`, sensor variable/getter registration, control variable/callback registration, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
+Implemented: `begin()`, sensor variable/getter/manual registration, control variable/callback/manual registration, typed manual sensor updates and control reads, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
 
 Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, live `r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
 
@@ -217,16 +254,17 @@ g++ -std=c++11 -Wall -Wextra -pedantic -Isrc src/SwitchLinkClient.cpp test/nativ
 ./sensor_test
 ```
 
-## Planned structure
+## Source layout
+
+The public header and implementation live under `src/` because this is an Arduino 1.5-format library. Arduino compiles `src/` recursively and adds that directory to the include path. Keep public headers directly in `src/`; internal headers and template implementation files belong in subdirectories such as `src/detail/`. A separate top-level `include/` directory would require build-system-specific include-path configuration and would not be discovered by the standard Arduino library layout.
 
 ```text
 SwitchLinkClient/
 ├── src/
-│   ├── SwitchLinkClient.h
-│   ├── SwitchLinkClient.cpp
-│   ├── core/
-│   ├── builders/
-│   └── backends/
+│   ├── SwitchLinkClient.h       # Public API header
+│   ├── SwitchLinkClient.cpp     # Non-template implementation
+│   └── detail/
+│       └── SwitchLinkClient.tpp # Template definitions
 ├── examples/
 ├── test/
 ├── library.json
