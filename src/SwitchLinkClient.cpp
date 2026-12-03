@@ -9,13 +9,8 @@ SwitchLinkClient& SwitchLinkClient::begin(const char* deviceName) {
     return *this;
 }
 
-SwitchLinkSensorBuilder SwitchLinkClient::sensors() {
-    return SwitchLinkSensorBuilder(*this);
-}
-
-SwitchLinkControlBuilder SwitchLinkClient::controls() {
-    return SwitchLinkControlBuilder(*this);
-}
+SwitchLinkSensorBuilder SwitchLinkClient::sensors() { return SwitchLinkSensorBuilder(*this); }
+SwitchLinkControlBuilder SwitchLinkClient::controls() { return SwitchLinkControlBuilder(*this); }
 
 void SwitchLinkClient::loop() {
     // Firebase/network processing will be added in the backend implementation.
@@ -26,17 +21,9 @@ bool SwitchLinkClient::connect() {
     return deviceName_ != 0 && deviceName_[0] != '\0';
 }
 
-const char* SwitchLinkClient::deviceName() const {
-    return deviceName_;
-}
-
-size_t SwitchLinkClient::sensorCount() const {
-    return sensorCount_;
-}
-
-bool SwitchLinkClient::lastSensorRegistrationSucceeded() const {
-    return lastSensorRegistrationSucceeded_;
-}
+const char* SwitchLinkClient::deviceName() const { return deviceName_; }
+size_t SwitchLinkClient::sensorCount() const { return sensorCount_; }
+bool SwitchLinkClient::lastSensorRegistrationSucceeded() const { return lastSensorRegistrationSucceeded_; }
 
 bool SwitchLinkClient::sensorInfo(size_t index, SwitchLinkSensorInfo& info) const {
     if (index >= sensorCount_) return false;
@@ -46,18 +33,15 @@ bool SwitchLinkClient::sensorInfo(size_t index, SwitchLinkSensorInfo& info) cons
 
 bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
     if (index >= sensorCount_) return false;
-
     const SensorEntry& entry = sensors_[index];
     if (entry.readReference != 0) {
         entry.readReference(entry.reference, value);
         return true;
     }
-
     if (entry.readGetter != 0 && entry.getter != 0) {
         entry.readGetter(entry.getter, value);
         return true;
     }
-
     return false;
 }
 
@@ -90,70 +74,7 @@ bool SwitchLinkClient::addReferenceControl(const char* name, void* reference, Sw
 bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&)) {
     if (name == 0 || name[0] == '\0' || strlen(name) > MAX_CONTROL_NAME_LENGTH || controlCount_ >= MAX_CONTROLS) return false;
     for (const char* p = name; *p != '\0'; ++p) {
-        if (*p == '.' || *p == '#' || *p == '
-    const char* name,
-    const void* reference,
-    SwitchLinkValueType type,
-    void (*reader)(const void*, SwitchLinkValue&)
-) {
-    return addSensorEntry(name, type, reference, reader, 0, 0);
-}
-
-bool SwitchLinkClient::addGetterSensor(
-    const char* name,
-    void (*getter)(),
-    SwitchLinkValueType type,
-    void (*reader)(void (*)(), SwitchLinkValue&)
-) {
-    return addSensorEntry(name, type, 0, 0, getter, reader);
-}
-
-bool SwitchLinkClient::addSensorEntry(
-    const char* name,
-    SwitchLinkValueType type,
-    const void* reference,
-    void (*readReference)(const void*, SwitchLinkValue&),
-    void (*getter)(),
-    void (*readGetter)(void (*)(), SwitchLinkValue&)
-) {
-    lastSensorRegistrationSucceeded_ = false;
-    if (name == 0 || name[0] == '\0') return false;
-    if (strlen(name) > MAX_SENSOR_NAME_LENGTH) return false;
-    if (sensorCount_ >= MAX_SENSORS) return false;
-
-    // Firebase Realtime Database keys cannot contain these characters.
-    for (const char* p = name; *p != '\0'; ++p) {
-        if (*p == '.' || *p == '#' || *p == '$' ||
-            *p == '[' || *p == ']' || *p == '/') {
-            return false;
-        }
-    }
-
-    for (size_t i = 0; i < sensorCount_; ++i) {
-        if (strcmp(sensors_[i].info.name, name) == 0) return false;
-    }
-
-    SensorEntry& entry = sensors_[sensorCount_];
-    strncpy(entry.info.name, name, sizeof(entry.info.name) - 1);
-    entry.info.name[sizeof(entry.info.name) - 1] = '\0';
-
-    // SwitchLink device-published telemetry uses the w_ prefix.
-    entry.info.firebaseKey[0] = 'w';
-    entry.info.firebaseKey[1] = '_';
-    strncpy(entry.info.firebaseKey + 2, name, sizeof(entry.info.firebaseKey) - 3);
-    entry.info.firebaseKey[sizeof(entry.info.firebaseKey) - 1] = '\0';
-
-    entry.info.type = type;
-    entry.reference = reference;
-    entry.readReference = readReference;
-    entry.getter = getter;
-    entry.readGetter = readGetter;
-
-    ++sensorCount_;
-    lastSensorRegistrationSucceeded_ = true;
-    return true;
-}
- || *p == '[' || *p == ']' || *p == '/') return false;
+        if (*p == '.' || *p == '#' || *p == '$' || *p == '[' || *p == ']' || *p == '/') return false;
     }
     for (size_t i = 0; i < controlCount_; ++i) {
         if (strcmp(controls_[i].info.name, name) == 0) return false;
@@ -173,67 +94,37 @@ bool SwitchLinkClient::addSensorEntry(
     return true;
 }
 
-bool SwitchLinkClient::addReferenceSensor(
-    const char* name,
-    const void* reference,
-    SwitchLinkValueType type,
-    void (*reader)(const void*, SwitchLinkValue&)
-) {
+bool SwitchLinkClient::addReferenceSensor(const char* name, const void* reference, SwitchLinkValueType type, void (*reader)(const void*, SwitchLinkValue&)) {
     return addSensorEntry(name, type, reference, reader, 0, 0);
 }
 
-bool SwitchLinkClient::addGetterSensor(
-    const char* name,
-    void (*getter)(),
-    SwitchLinkValueType type,
-    void (*reader)(void (*)(), SwitchLinkValue&)
-) {
+bool SwitchLinkClient::addGetterSensor(const char* name, void (*getter)(), SwitchLinkValueType type, void (*reader)(void (*)(), SwitchLinkValue&)) {
     return addSensorEntry(name, type, 0, 0, getter, reader);
 }
 
-bool SwitchLinkClient::addSensorEntry(
-    const char* name,
-    SwitchLinkValueType type,
-    const void* reference,
-    void (*readReference)(const void*, SwitchLinkValue&),
-    void (*getter)(),
-    void (*readGetter)(void (*)(), SwitchLinkValue&)
-) {
+bool SwitchLinkClient::addSensorEntry(const char* name, SwitchLinkValueType type, const void* reference, void (*readReference)(const void*, SwitchLinkValue&), void (*getter)(), void (*readGetter)(void (*)(), SwitchLinkValue&)) {
     lastSensorRegistrationSucceeded_ = false;
     if (name == 0 || name[0] == '\0') return false;
-    if (strlen(name) > MAX_SENSOR_NAME_LENGTH) return false;
-    if (sensorCount_ >= MAX_SENSORS) return false;
-
-    // Firebase Realtime Database keys cannot contain these characters.
+    if (strlen(name) > MAX_SENSOR_NAME_LENGTH || sensorCount_ >= MAX_SENSORS) return false;
     for (const char* p = name; *p != '\0'; ++p) {
-        if (*p == '.' || *p == '#' || *p == '$' ||
-            *p == '[' || *p == ']' || *p == '/') {
-            return false;
-        }
+        if (*p == '.' || *p == '#' || *p == '$' || *p == '[' || *p == ']' || *p == '/') return false;
     }
-
     for (size_t i = 0; i < sensorCount_; ++i) {
         if (strcmp(sensors_[i].info.name, name) == 0) return false;
     }
-
     SensorEntry& entry = sensors_[sensorCount_];
     strncpy(entry.info.name, name, sizeof(entry.info.name) - 1);
     entry.info.name[sizeof(entry.info.name) - 1] = '\0';
-
-    // SwitchLink device-published telemetry uses the w_ prefix.
     entry.info.firebaseKey[0] = 'w';
     entry.info.firebaseKey[1] = '_';
     strncpy(entry.info.firebaseKey + 2, name, sizeof(entry.info.firebaseKey) - 3);
     entry.info.firebaseKey[sizeof(entry.info.firebaseKey) - 1] = '\0';
-
     entry.info.type = type;
     entry.reference = reference;
     entry.readReference = readReference;
     entry.getter = getter;
     entry.readGetter = readGetter;
-
     ++sensorCount_;
     lastSensorRegistrationSucceeded_ = true;
     return true;
 }
-
