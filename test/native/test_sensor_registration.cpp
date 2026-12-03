@@ -133,7 +133,10 @@ int main() {
     assert(callbackValue == 0);
 
     SwitchLinkClient manualTest;
-    manualTest.sensors().add<float>("ambient", nullptr);
+    manualTest.sensors()
+        .add<float>("ambient", nullptr)
+        .add<uint8_t>("smallCount", nullptr)
+        .add<int>("wholeCount", nullptr);
     manualTest.controls().add<bool>("remoteRelay", nullptr);
     assert(manualTest.sensorCount() == 1);
     assert(manualTest.controlCount() == 1);
@@ -157,6 +160,12 @@ int main() {
     assert(manualTest.readSensor(0, manualValue));
     assert(manualValue.floatValue == 24.75f);
     assert(!manualTest.setSensorValue("ambient", true));
+    assert(manualTest.setSensorValue("smallCount", 255));
+    assert(manualTest.readSensor(1, manualValue));
+    assert(manualValue.uint8Value == 255);
+    assert(!manualTest.setSensorValue("smallCount", 256));
+    assert(!manualTest.setSensorValue("smallCount", -1));
+    assert(!manualTest.setSensorValue("wholeCount", 12.0));
 
     SwitchLinkControlValue unavailable = manualTest.getControlValue("remoteRelay");
     assert(!unavailable.isValid());
