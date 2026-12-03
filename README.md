@@ -171,11 +171,11 @@ Callbacks must return `void`, be trivially copyable and trivially destructible, 
 
 `applyControlValue(index, value)` is the local dispatch entry point intended for the Firebase backend. It updates the registered variable or invokes its callback. It does not connect to Firebase, subscribe to `r_` keys, or decode RTDB JSON.
 
-Each client supports up to 16 controls. Names follow Firebase key restrictions, and the library generates `r_<name>` automatically.
+Each client supports up to 16 controls. Names follow Firebase key restrictions, and the library generates `r_<name>` automatically. Check `lastControlRegistrationSucceeded()` after registration to detect a rejected control.
 
 ## Intended end-to-end API shape
 
-The following combines the implemented sensor-registration API with planned configuration and control APIs. Only the sensor registration calls are currently implemented:
+The following illustrates the intended application shape. Sensor and control registration are implemented locally; Firebase configuration and connection remain planned:
 
 ```cpp
 #include <SwitchLinkClient.h>
@@ -223,7 +223,7 @@ Not implemented yet: Firebase authentication/connection, RTDB writes, periodic s
 
 ## Native API test
 
-A host-side C++11 test covers variable references, deduced getters, explicitly typed getters, live variable reads, generated Firebase keys, duplicate/invalid-name rejection and the fixed sensor limit. Build it from the repository root with:
+A host-side C++11 test covers sensor variable/getter registration, control variable/callback registration, captured callback context, local control dispatch, generated Firebase keys, duplicate/invalid-name rejection and the fixed sensor limit. Build it from the repository root with:
 
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
