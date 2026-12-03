@@ -1,13 +1,17 @@
 #include "SwitchLinkClient.h"
 
 SwitchLinkClient::SwitchLinkClient()
-    : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false) {
+    : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false),
+      firebaseApiKey_(), firebaseDatabaseUrl_(), firebaseEmail_(), firebasePassword_(),
+      firebaseNetworkClient_(0), firebaseConfigMask_(0), lastFirebaseConfigurationSucceeded_(false) {
 }
 
 SwitchLinkClient& SwitchLinkClient::begin(const char* deviceName) {
     deviceName_ = deviceName;
     return *this;
 }
+
+SwitchLinkFirebaseBuilder SwitchLinkClient::firebase() { return SwitchLinkFirebaseBuilder(*this); }
 
 SwitchLinkSensorBuilder SwitchLinkClient::sensors() { return SwitchLinkSensorBuilder(*this); }
 SwitchLinkControlBuilder SwitchLinkClient::controls() { return SwitchLinkControlBuilder(*this); }
@@ -17,8 +21,65 @@ void SwitchLinkClient::loop() {
 }
 
 bool SwitchLinkClient::connect() {
-    // This scaffold validates configuration only; it does not connect yet.
-    return deviceName_ != 0 && deviceName_[0] != '\0';
+    // Configuration validation only. Firebase transport is implemented in a later backend step.
+    return deviceName_ != 0 && deviceName_[0] != '\0' &&
+           firebaseConfigMask_ == 0x0F && firebaseNetworkClient_ != 0;
+}
+
+bool SwitchLinkClient::lastFirebaseConfigurationSucceeded() const {
+    return lastFirebaseConfigurationSucceeded_;
+}
+
+bool SwitchLinkClient::firebaseConfigurationComplete() const {
+    return firebaseConfigMask_ == 0x0F && firebaseNetworkClient_ != 0;
+}
+
+bool SwitchLinkClient::setFirebaseString(char* destination, size_t capacity, const char* value, uint8_t fieldMask) {
+    firebaseConfigMask_ = static_cast<uint8_t>(firebaseConfigMask_ & ~fieldMask);
+    lastFirebaseConfigurationSucceeded_ = false;
+    if (value == 0 || value[0] == '\\0') {
+        destination[0] = '\\0';
+        return false;
+    }
+    const size_t length = strlen(value);
+    if (length >= capacity) {
+        destination[0] = '\\0';
+        return false;
+    }
+    memcpy(destination, value, length + 1);
+    firebaseConfigMask_ = static_cast<uint8_t>(firebaseConfigMask_ | fieldMask);
+    lastFirebaseConfigurationSucceeded_ = true;
+    return true;
+}
+
+void SwitchLinkClient::setFirebaseNetworkClient(Client& networkClient) {
+    firebaseNetworkClient_ = &networkClient;
+    lastFirebaseConfigurationSucceeded_ = true;
+}
+
+SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::apiKey(const char* value) {
+    client_->setFirebaseString(client_->firebaseApiKey_, SwitchLinkClient::FIREBASE_API_KEY_CAPACITY, value, 0x01);
+    return *this;
+}
+
+SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::databaseUrl(const char* value) {
+    client_->setFirebaseString(client_->firebaseDatabaseUrl_, SwitchLinkClient::FIREBASE_DATABASE_URL_CAPACITY, value, 0x02);
+    return *this;
+}
+
+SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::email(const char* value) {
+    client_->setFirebaseString(client_->firebaseEmail_, SwitchLinkClient::FIREBASE_EMAIL_CAPACITY, value, 0x04);
+    return *this;
+}
+
+SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::password(const char* value) {
+    client_->setFirebaseString(client_->firebasePassword_, SwitchLinkClient::FIREBASE_PASSWORD_CAPACITY, value, 0x08);
+    return *this;
+}
+
+SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::client(Client& networkClient) {
+    client_->setFirebaseNetworkClient(networkClient);
+    return *this;
 }
 
 const char* SwitchLinkClient::deviceName() const { return deviceName_; }
