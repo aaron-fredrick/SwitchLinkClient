@@ -66,6 +66,36 @@ In the public API, use semantic names such as `voltage` and `relay`. The library
 
 Reference: [SwitchLink Setup Tutorial](https://switchlink.thingsinnet.com/tutorial/).
 
+## Firebase configuration
+
+Configure the Firebase Realtime Database project using the chainable builder:
+
+```cpp
+#include <SwitchLinkClient.h>
+#include <WiFiClientSecure.h>
+
+SwitchLinkClient switchlink;
+WiFiClientSecure networkClient;
+
+void setup() {
+    networkClient.setInsecure(); // Development only; configure certificate validation in production.
+
+    switchlink.begin("devicePowerMonitor")
+        .firebase()
+        .apiKey(FIREBASE_API_KEY)
+        .databaseUrl("https://your-project-default-rtdb.firebaseio.com")
+        .email(DEVICE_EMAIL)
+        .password(DEVICE_PASSWORD)
+        .client(networkClient);
+}
+```
+
+The builder copies credentials into fixed-size internal buffers; it does not retain the caller's string pointers. The network client is non-owning and must remain alive for the lifetime of the SwitchLink client. Configure TLS on that client before passing it to the builder.
+
+Credential capacity limits (including the terminating null byte) are 128 bytes for API key, email and password, and 256 bytes for database URL. Values that are empty or exceed their capacity are rejected; values are not silently truncated. Check `lastFirebaseConfigurationSucceeded()` after a setter, or `firebaseConfigurationComplete()` after all settings are supplied.
+
+**Current boundary:** the Firebase builder and configuration validation are implemented, but `connect()` still validates configuration only. Firebase authentication, RTDB requests, telemetry publishing and control subscriptions are not implemented yet. Do not interpret a successful `connect()` return as an established Firebase connection at this stage.
+
 ## Sensor registration
 
 Sensors are values produced by the device and published to Firebase for display in the SwitchLink app. Every sensor registration uses the **`w_`** prefix internally.
@@ -236,7 +266,7 @@ Each client supports up to 16 controls. Names follow Firebase key restrictions, 
 
 ## Example application
 
-The following shows the currently implemented registration API. Firebase configuration and connection are not implemented yet.
+The following shows the registration API and Firebase configuration builder. The Firebase network backend is still pending.
 
 ```cpp
 #include <SwitchLinkClient.h>
