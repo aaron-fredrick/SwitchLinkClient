@@ -161,7 +161,6 @@ void setup() {
 
 void loop() {
     switchlink.loop();
-    processSwitchEvents();
 
     if (switchlink.isConnected() && !reportedReady) {
         reportedReady = true;
