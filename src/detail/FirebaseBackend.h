@@ -34,6 +34,7 @@ private:
     AsyncResult controlResults_[SwitchLinkClient::MAX_CONTROLS];
     bool sensorPending_[SwitchLinkClient::MAX_SENSORS];
     bool controlPending_[SwitchLinkClient::MAX_CONTROLS];
+    bool controlWritePending_[SwitchLinkClient::MAX_CONTROLS];
     SwitchLinkValue lastControlValues_[SwitchLinkClient::MAX_CONTROLS];
     bool hasLastControlValue_[SwitchLinkClient::MAX_CONTROLS];
     uint32_t lastUpdateMs_;
@@ -44,6 +45,7 @@ private:
     void processControlResults();
     void publishSensor(size_t index);
     void pollControl(size_t index);
+    bool initialiseControl(size_t index);
     void handleControlResult(size_t index, RealtimeDatabaseResult& result);
     bool decodeControlValue(SwitchLinkValueType targetType,
                             RealtimeDatabaseResult& result,

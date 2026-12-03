@@ -19,6 +19,7 @@ SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
     lastError_[0] = '\0';
     memset(sensorPending_, 0, sizeof(sensorPending_));
     memset(controlPending_, 0, sizeof(controlPending_));
+    memset(controlWritePending_, 0, sizeof(controlWritePending_));
     memset(hasLastControlValue_, 0, sizeof(hasLastControlValue_));
 }
 
@@ -115,7 +116,44 @@ void SwitchLinkFirebaseBackend::pollControl(size_t index) {
     if (!owner_.controlInfo(index, info)) return;
     const String path = String("/") + owner_.deviceName() + "/data/" + info.firebaseKey;
     database_.get(asyncClient_, path, controlResults_[index]);
+    controlWritePending_[index] = false;
     controlPending_[index] = true;
+}
+
+bool SwitchLinkFirebaseBackend::initialiseControl(size_t index) {
+    SwitchLinkControlInfo info;
+    SwitchLinkValue value;
+    if (!owner_.controlInfo(index, info) || !owner_.controlInitialValue(index, value)) return false;
+
+    const String path = String("/") + owner_.deviceName() + "/data/" + info.firebaseKey;
+    switch (info.type) {
+        case SwitchLinkValueType::Boolean:
+            database_.set<bool>(asyncClient_, path, value.booleanValue, controlResults_[index]); break;
+        case SwitchLinkValueType::Int8:
+            database_.set<int8_t>(asyncClient_, path, value.int8Value, controlResults_[index]); break;
+        case SwitchLinkValueType::UInt8:
+            database_.set<uint8_t>(asyncClient_, path, value.uint8Value, controlResults_[index]); break;
+        case SwitchLinkValueType::Int16:
+            database_.set<int16_t>(asyncClient_, path, value.int16Value, controlResults_[index]); break;
+        case SwitchLinkValueType::UInt16:
+            database_.set<uint16_t>(asyncClient_, path, value.uint16Value, controlResults_[index]); break;
+        case SwitchLinkValueType::Int32:
+            database_.set<int32_t>(asyncClient_, path, value.int32Value, controlResults_[index]); break;
+        case SwitchLinkValueType::UInt32:
+            database_.set<uint32_t>(asyncClient_, path, value.uint32Value, controlResults_[index]); break;
+        case SwitchLinkValueType::Int64:
+            database_.set<int64_t>(asyncClient_, path, value.int64Value, controlResults_[index]); break;
+        case SwitchLinkValueType::UInt64:
+            database_.set<uint64_t>(asyncClient_, path, value.uint64Value, controlResults_[index]); break;
+        case SwitchLinkValueType::Float:
+            database_.set<float>(asyncClient_, path, value.floatValue, controlResults_[index]); break;
+        case SwitchLinkValueType::Double:
+            database_.set<double>(asyncClient_, path, value.doubleValue, controlResults_[index]); break;
+        default:
+            return false;
+    }
+    controlWritePending_[index] = true;
+    return true;
 }
 
 void SwitchLinkFirebaseBackend::processSensorResults() {
@@ -133,14 +171,37 @@ void SwitchLinkFirebaseBackend::processControlResults() {
     for (size_t i = 0; i < owner_.controlCount(); ++i) {
         if (!controlPending_[i]) continue;
         AsyncResult& asyncResult = controlResults_[i];
-        if (asyncResult.available() > 0) {
-            RealtimeDatabaseResult& result = asyncResult.to<RealtimeDatabaseResult>();
-            handleControlResult(i, result);
-            finishControl(i);
-        } else if (asyncResult.isError()) {
+
+        if (asyncResult.isError()) {
             captureError(asyncResult);
             finishControl(i);
+            continue;
         }
+
+        if (asyncResult.available() == 0) continue;
+
+        if (controlWritePending_[i]) {
+            SwitchLinkValue initialValue;
+            if (owner_.controlInitialValue(i, initialValue) &&
+                owner_.applyControlValue(i, initialValue)) {
+                lastControlValues_[i] = initialValue;
+                hasLastControlValue_[i] = true;
+            }
+            finishControl(i);
+            continue;
+        }
+
+        RealtimeDatabaseResult& result = asyncResult.to<RealtimeDatabaseResult>();
+        if (result.type() == realtime_database_data_type_null) {
+            // RTDB represents a missing path as null. Only this case is
+            // initialised; transport/authentication failures never overwrite data.
+            asyncResult.clear();
+            if (!initialiseControl(i)) finishControl(i);
+            continue;
+        }
+
+        handleControlResult(i, result);
+        finishControl(i);
     }
 }
 

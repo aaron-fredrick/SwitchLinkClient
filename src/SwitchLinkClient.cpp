@@ -168,11 +168,7 @@ bool SwitchLinkClient::applyControlValue(size_t index, const SwitchLinkValue& va
     return false;
 }
 
-bool SwitchLinkClient::addReferenceControl(const char* name, void* reference, SwitchLinkValueType type, void (*writer)(void*, const SwitchLinkValue&)) {
-    return addControlEntry(name, type, reference, writer, 0);
-}
-
-bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&)) {
+bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&), const SwitchLinkValue& initialValue) {
     lastControlRegistrationSucceeded_ = false;
     if (name == 0 || name[0] == '\0' || strlen(name) > MAX_CONTROL_NAME_LENGTH || controlCount_ >= MAX_CONTROLS) return false;
     for (const char* p = name; *p != '\0'; ++p) {
@@ -191,6 +187,7 @@ bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType typ
     entry.info.type = type;
     entry.reference = reference;
     entry.manualValue = SwitchLinkValue();
+    entry.initialValue = initialValue;
     entry.usesManualValue = reference == 0 && writer == 0 && invoker == 0;
     entry.hasManualValue = false;
     entry.writeReference = writer;
@@ -229,7 +226,7 @@ bool SwitchLinkClient::addSensorEntry(const char* name, SwitchLinkValueType type
     entry.reference = reference;
     entry.manualValue = SwitchLinkValue();
     entry.usesManualValue = reference == 0 && readReference == 0 && getter == 0 && readGetter == 0;
-    entry.hasManualValue = false;
+    entry.hasManualValue = entry.usesManualValue;
     entry.readReference = readReference;
     entry.getter = getter;
     entry.readGetter = readGetter;
@@ -393,6 +390,12 @@ bool SwitchLinkClient::setManualSensorValue(
         return true;
     }
     return false;
+}
+
+bool SwitchLinkClient::controlInitialValue(size_t index, SwitchLinkValue& value) const {
+    if (index >= controlCount_) return false;
+    value = controls_[index].initialValue;
+    return true;
 }
 
 bool SwitchLinkClient::getManualControlValue(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const {

@@ -126,7 +126,10 @@ template <typename T>
 typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlBuilder&>::type
 SwitchLinkControlBuilder::add(const char* name, T& value) {
     typedef typename std::remove_cv<T>::type ValueT;
-    client_->addReferenceControl(name, &value, SwitchLinkClient::valueType<ValueT>(), &SwitchLinkClient::writeControlReference<ValueT>);
+    SwitchLinkValue initialValue;
+    SwitchLinkClient::assignValue<ValueT>(value, initialValue);
+    client_->addControlEntry(name, SwitchLinkClient::valueType<ValueT>(), &value,
+                             &SwitchLinkClient::writeControlReference<ValueT>, 0, initialValue);
     return *this;
 }
 
@@ -139,7 +142,9 @@ SwitchLinkControlBuilder::add(const char* name, Callback callback) {
     static_assert(std::is_trivially_destructible<Callback>::value, "Control callback must be trivially destructible");
     static_assert(sizeof(Callback) <= sizeof(SwitchLinkClient::CallbackStorage), "Control callback exceeds 32-byte inline storage");
     static_assert(alignof(Callback) <= alignof(SwitchLinkClient::CallbackStorage), "Control callback alignment exceeds supported storage");
-    if (client_->addControlEntry(name, SwitchLinkClient::valueType<ValueT>(), 0, 0, &SwitchLinkClient::invokeControlCallback<ValueT, Callback>)) {
+    SwitchLinkValue initialValue;
+    if (client_->addControlEntry(name, SwitchLinkClient::valueType<ValueT>(), 0, 0,
+                                 &SwitchLinkClient::invokeControlCallback<ValueT, Callback>, initialValue)) {
         SwitchLinkClient::ControlEntry& entry = client_->controls_[client_->controlCount_ - 1];
         new (entry.callback.bytes) Callback(callback);
     }
@@ -188,7 +193,8 @@ template <typename T>
 typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkControlBuilder&>::type
 SwitchLinkControlBuilder::add(const char* name, std::nullptr_t) {
     typedef typename std::remove_cv<T>::type ValueT;
-    client_->addControlEntry(name, SwitchLinkClient::valueType<ValueT>(), 0, 0, 0);
+    SwitchLinkValue initialValue;
+    client_->addControlEntry(name, SwitchLinkClient::valueType<ValueT>(), 0, 0, 0, initialValue);
     return *this;
 }
 
