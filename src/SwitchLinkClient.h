@@ -61,6 +61,14 @@ public:
     typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorBuilder&>::type
     add(const char* name, Getter getter);
 
+    template <typename T>
+    typename std::enable_if<
+        std::is_arithmetic<typename std::remove_reference<T>::type>::value &&
+        !std::is_lvalue_reference<T>::value,
+        SwitchLinkSensorBuilder&
+    >::type
+    add(const char* name, T&& value) = delete;
+
 private:
     friend class SwitchLinkClient;
 
@@ -90,6 +98,7 @@ public:
 
     const char* deviceName() const;
     size_t sensorCount() const;
+    bool lastSensorRegistrationSucceeded() const;
     bool sensorInfo(size_t index, SwitchLinkSensorInfo& info) const;
     bool readSensor(size_t index, SwitchLinkValue& value) const;
 
@@ -133,6 +142,7 @@ private:
     const char* deviceName_;
     SensorEntry sensors_[MAX_SENSORS];
     size_t sensorCount_;
+    bool lastSensorRegistrationSucceeded_;
 };
 
 // ---- Template implementation ------------------------------------------------

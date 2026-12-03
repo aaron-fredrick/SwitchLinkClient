@@ -1,0 +1,75 @@
+#include <SwitchLinkClient.h>
+#include <assert.h>
+#include <string.h>
+
+static float readFrequency() {
+    return 50.0f;
+}
+
+int main() {
+    SwitchLinkClient client;
+    float voltage = 230.0f;
+    int current = 2;
+
+    client.begin("devicePowerMonitor");
+
+    client.sensors()
+        .add("voltage", voltage)
+        .add("current", current)
+        .add("apparentPower", []() { return 460.0f; })
+        .add<float>("frequency", readFrequency);
+
+    assert(client.sensorCount() == 4);
+    assert(client.lastSensorRegistrationSucceeded());
+
+    SwitchLinkSensorInfo info;
+    assert(client.sensorInfo(0, info));
+    assert(strcmp(info.name, "voltage") == 0);
+    assert(strcmp(info.firebaseKey, "w_voltage") == 0);
+    assert(info.type == SwitchLinkValueType::Float);
+
+    SwitchLinkValue value;
+    assert(client.readSensor(0, value));
+    assert(value.floatValue == 230.0f);
+
+    voltage = 240.0f;
+    assert(client.readSensor(0, value));
+    assert(value.floatValue == 240.0f);
+
+    assert(client.readSensor(1, value));
+    assert(value.int32Value == 2);
+
+    assert(client.readSensor(2, value));
+    assert(value.floatValue == 460.0f);
+
+    assert(client.readSensor(3, value));
+    assert(value.floatValue == 50.0f);
+
+    client.sensors().add("voltage", voltage);
+    assert(!client.lastSensorRegistrationSucceeded());
+    assert(client.sensorCount() == 4);
+
+    client.sensors().add("invalid/name", voltage);
+    assert(!client.lastSensorRegistrationSucceeded());
+    assert(client.sensorCount() == 4);
+
+    SwitchLinkClient capacityTest;
+    capacityTest.begin("capacityTest");
+    int sharedValue = 7;
+    for (size_t i = 0; i < SwitchLinkClient::MAX_SENSORS; ++i) {
+        char name[16];
+        // Names are unique and fit the supported key length.
+        name[0] = 's';
+        name[1] = '0' + static_cast<char>(i / 10);
+        name[2] = '0' + static_cast<char>(i % 10);
+        name[3] = '\\0';
+        capacityTest.sensors().add(name, sharedValue);
+        assert(capacityTest.lastSensorRegistrationSucceeded());
+    }
+
+    capacityTest.sensors().add("overflow", sharedValue);
+    assert(!capacityTest.lastSensorRegistrationSucceeded());
+    assert(capacityTest.sensorCount() == SwitchLinkClient::MAX_SENSORS);
+
+    return 0;
+}

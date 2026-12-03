@@ -1,7 +1,7 @@
 #include "SwitchLinkClient.h"
 
 SwitchLinkClient::SwitchLinkClient()
-    : deviceName_(0), sensorCount_(0) {
+    : deviceName_(0), sensorCount_(0), lastSensorRegistrationSucceeded_(false) {
 }
 
 SwitchLinkClient& SwitchLinkClient::begin(const char* deviceName) {
@@ -28,6 +28,10 @@ const char* SwitchLinkClient::deviceName() const {
 
 size_t SwitchLinkClient::sensorCount() const {
     return sensorCount_;
+}
+
+bool SwitchLinkClient::lastSensorRegistrationSucceeded() const {
+    return lastSensorRegistrationSucceeded_;
 }
 
 bool SwitchLinkClient::sensorInfo(size_t index, SwitchLinkSensorInfo& info) const {
@@ -112,5 +116,6 @@ bool SwitchLinkClient::addSensorEntry(
     entry.readGetter = readGetter;
 
     ++sensorCount_;
+    lastSensorRegistrationSucceeded_ = true;
     return true;
 }

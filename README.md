@@ -74,7 +74,7 @@ switchlink
 
 - The library reads the variable when it prepares a telemetry update.
 - If the application changes `voltage`, the next publication uses the updated value.
-- The variable must remain alive for as long as it is registered. Do not register a temporary or a local variable that goes out of scope.
+- The variable must remain alive for as long as it is registered. Rvalue/temporary variable registration is rejected at compile time.
 - The Firebase key is generated as `w_voltage`.
 
 This is the simplest option when the application already stores sensor readings in variables.
@@ -124,7 +124,7 @@ The returned value must be compatible with the declared type. The implementation
 
 All three forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
 
-Registration and publication are separate operations: adding a sensor registers it with the client. The client publishes its value later through its update cycle; registration itself should not trigger an immediate Firebase write.
+Registration and publication are separate operations: adding a sensor registers it with the client. The client publishes its value later through its update cycle; registration itself does not trigger a Firebase write. Registration uses a fixed capacity of 16 sensors per client to avoid dynamic allocation. Names must be unique, non-empty, no longer than 31 characters, and cannot contain Firebase-forbidden key characters. Check `lastSensorRegistrationSucceeded()` after an `.add()` call to detect rejected registrations.
 
 ## Controls
 
@@ -191,6 +191,15 @@ The builder API is still evolving. Labels and units are local registration metad
 Implemented: `begin()`, `sensors()`, all three sensor `.add()` forms, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` Firebase keys, type metadata and reading the current registered value locally.
 
 Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, controls/`r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
+
+## Native API test
+
+A host-side C++11 test covers variable references, deduced getters, explicitly typed getters, live variable reads, generated Firebase keys, duplicate/invalid-name rejection and the fixed sensor limit. Build it from the repository root with:
+
+```sh
+g++ -std=c++11 -Wall -Wextra -pedantic -Isrc src/SwitchLinkClient.cpp test/native/test_sensor_registration.cpp -o sensor_test
+./sensor_test
+```
 
 ## Planned structure
 
