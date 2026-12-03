@@ -176,7 +176,7 @@ public:
     // Returns false only when configuration/backend initialization cannot start.
     bool connect();
     // True after Firebase authentication is ready; connect() itself is non-blocking.
-    bool isConnected() const;
+    bool isConnected();
     bool lastFirebaseConfigurationSucceeded() const;
     bool firebaseConfigurationComplete() const;
 
