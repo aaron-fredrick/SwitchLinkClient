@@ -106,7 +106,7 @@ void setup() {
 
 void loop() {
     switchlink.loop();
-    if (!switchlink.isConnected() && switchlink.firebaseError()[0] != '\\0') {
+    if (!switchlink.isConnected() && switchlink.firebaseError()[0] != '\0') {
         Serial.println(switchlink.firebaseError());
     }
 }
