@@ -4,6 +4,11 @@
 #include <float.h>
 #include <limits.h>
 #include <math.h>
+#if defined(ESP32)
+#include <freertos/FreeRTOS.h>
+#include <freertos/portmacro.h>
+static portMUX_TYPE switchLinkStringMux = portMUX_INITIALIZER_UNLOCKED;
+#endif
 
 SwitchLinkClient::SwitchLinkClient()
     : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false),
@@ -152,9 +157,20 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
 bool SwitchLinkClient::readSensorString(size_t index, char* destination, size_t capacity) const {
     if (index >= sensorCount_ || destination == 0 || capacity == 0 ||
         sensors_[index].info.type != SwitchLinkValueType::StringValue) return false;
+#if defined(ESP32)
+    portENTER_CRITICAL(&switchLinkStringMux);
+#endif
     const size_t length = strlen(sensors_[index].stringValue);
-    if (length >= capacity) return false;
+    if (length >= capacity) {
+#if defined(ESP32)
+        portEXIT_CRITICAL(&switchLinkStringMux);
+#endif
+        return false;
+    }
     memcpy(destination, sensors_[index].stringValue, length + 1);
+#if defined(ESP32)
+    portEXIT_CRITICAL(&switchLinkStringMux);
+#endif
     return true;
 }
 
@@ -166,8 +182,14 @@ bool SwitchLinkClient::setSensorStringValue(const char* name, const char* value)
         SensorEntry& entry = sensors_[i];
         if (strcmp(entry.info.name, name) != 0) continue;
         if (entry.info.type != SwitchLinkValueType::StringValue || !entry.usesManualValue) return false;
+#if defined(ESP32)
+        portENTER_CRITICAL(&switchLinkStringMux);
+#endif
         memcpy(entry.stringValue, value, length + 1);
         entry.hasManualValue = true;
+#if defined(ESP32)
+        portEXIT_CRITICAL(&switchLinkStringMux);
+#endif
         return true;
     }
     return false;
