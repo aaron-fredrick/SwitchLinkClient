@@ -46,7 +46,7 @@ bool SwitchLinkClient::setFirebaseString(char* destination, size_t capacity, con
     }
     const size_t length = strlen(value);
     if (length >= capacity) {
-        destination[0] = '\\0';
+        destination[0] = '\0';
         return false;
     }
     memcpy(destination, value, length + 1);
