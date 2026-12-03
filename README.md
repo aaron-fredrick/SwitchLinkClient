@@ -376,7 +376,7 @@ The same `src/` implementation will be used by both environments.
 
 ## Security
 
-Do not commit Firebase API keys, user passwords, Wi-Fi credentials or private certificates. Examples will use a separate, ignored `secrets.h` file. Firebase Realtime Database security rules must be configured for production; test-mode rules are not suitable for deployment.
+Do not commit Firebase API keys, user passwords, Wi-Fi credentials or private certificates. Examples will use a separate, ignored `secrets.h` file. Enable the Firebase Authentication Email/Password provider and configure Firebase Realtime Database security rules for the device account. Test-mode database rules are not suitable for deployment.
 
 ## License
 
