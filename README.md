@@ -195,14 +195,20 @@ switchlink.controls().add<bool>("remoteRelay", nullptr);
 When the backend delivers a control update, the client stores the latest value. Retrieve it from application code:
 
 ```cpp
-bool relayCommand = false;
+SwitchLinkControlValue relayCommand = switchlink.getControlValue("remoteRelay");
 
-if (switchlink.getControlValue<bool>("remoteRelay", relayCommand)) {
-    digitalWrite(RELAY_PIN, relayCommand ? HIGH : LOW);
+if (relayCommand.isValid()) {
+    digitalWrite(RELAY_PIN, static_cast<bool>(relayCommand) ? HIGH : LOW);
 }
 ```
 
-`getControlValue()` returns `false` until an update has been applied, when the name is unknown, or when the requested C++ type does not match the registered type. The API does not poll Firebase itself; the backend integration must call the existing control-dispatch path when an update arrives.
+`getControlValue(name)` returns a lightweight value proxy whose type comes from the registered control. The caller does not repeat `<T>` or pass an output variable:
+
+```cpp
+bool relayCommand = switchlink.getControlValue("remoteRelay");
+```
+
+Check `isValid()` before conversion when an update may not have arrived. An invalid proxy converts to a value-initialized result such as `false` or `0`. The API does not poll Firebase itself; the backend integration must call the existing control-dispatch path when an update arrives.
 
 ### Control dispatch boundary
 
@@ -241,7 +247,7 @@ void loop() {
 
 ### Current implementation boundary
 
-Implemented: `begin()`, sensor variable/getter/manual registration, control variable/callback/manual registration, typed manual sensor updates and control reads, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
+Implemented: `begin()`, sensor variable/getter/manual registration, control variable/callback/manual registration, typed manual sensor updates and proxy-based manual control reads, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
 
 Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, live `r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
 
