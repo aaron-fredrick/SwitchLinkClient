@@ -177,6 +177,7 @@ public:
     bool connect();
     // True after Firebase authentication is ready; connect() itself is non-blocking.
     bool isConnected();
+    const char* firebaseError() const;
     bool lastFirebaseConfigurationSucceeded() const;
     bool firebaseConfigurationComplete() const;
 
