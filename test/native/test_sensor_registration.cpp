@@ -62,7 +62,7 @@ int main() {
         name[0] = 's';
         name[1] = '0' + static_cast<char>(i / 10);
         name[2] = '0' + static_cast<char>(i % 10);
-        name[3] = '\\0';
+        name[3] = '\0';
         capacityTest.sensors().add(name, sharedValue);
         assert(capacityTest.lastSensorRegistrationSucceeded());
     }
