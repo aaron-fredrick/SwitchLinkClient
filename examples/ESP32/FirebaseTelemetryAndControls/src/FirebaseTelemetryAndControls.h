@@ -5,12 +5,13 @@
 #include <WiFiClientSecure.h>
 #include <SwitchLinkClient.h>
 #include <time.h>
+#include <sys/time.h>
 #include <string.h>
 #include "secrets.h"
 
 static const uint8_t LED_PIN = 13;
 static const uint8_t SWITCH_PINS[4] = {34, 35, 39, 36};
-static const uint32_t SWITCH_DEBOUNCE_MS = 35;
+
 
 WiFiClientSecure firebaseNetworkClient;
 #ifdef SWITCHLINK_USE_SSE
@@ -21,13 +22,19 @@ SwitchLinkClient switchlink;
 bool reportedReady = false;
 char lastPrintedError[128] = {0};
 
-volatile bool switchPending[4] = {false, false, false, false};
-volatile uint32_t switchEdgeAt[4] = {0, 0, 0, 0};
+TaskHandle_t switchTaskHandle = 0;
 
-void IRAM_ATTR onS1Falling() { switchEdgeAt[0] = millis(); switchPending[0] = true; }
-void IRAM_ATTR onS2Falling() { switchEdgeAt[1] = millis(); switchPending[1] = true; }
-void IRAM_ATTR onS3Falling() { switchEdgeAt[2] = millis(); switchPending[2] = true; }
-void IRAM_ATTR onS4Falling() { switchEdgeAt[3] = millis(); switchPending[3] = true; }
+void IRAM_ATTR notifySwitchTaskFromIsr(uint32_t switchBit) {
+    if (switchTaskHandle == 0) return;
+    BaseType_t higherPriorityTaskWoken = pdFALSE;
+    xTaskNotifyFromISR(switchTaskHandle, switchBit, eSetBits, &higherPriorityTaskWoken);
+    if (higherPriorityTaskWoken == pdTRUE) portYIELD_FROM_ISR();
+}
+
+void IRAM_ATTR onS1Falling() { notifySwitchTaskFromIsr(1UL << 0); }
+void IRAM_ATTR onS2Falling() { notifySwitchTaskFromIsr(1UL << 1); }
+void IRAM_ATTR onS3Falling() { notifySwitchTaskFromIsr(1UL << 2); }
+void IRAM_ATTR onS4Falling() { notifySwitchTaskFromIsr(1UL << 3); }
 
 typedef void (*SwitchIsr)();
 static SwitchIsr const SWITCH_ISRS[4] = {
@@ -36,13 +43,14 @@ static SwitchIsr const SWITCH_ISRS[4] = {
 
 void registerSwitchSensors() {
     switchlink.sensors()
-        .add<uint32_t>("sw1", nullptr)
-        .add<uint32_t>("sw2", nullptr)
-        .add<uint32_t>("sw3", nullptr)
-        .add<uint32_t>("sw4", nullptr);
+        .addString("sw1")
+        .addString("sw2")
+        .addString("sw3")
+        .addString("sw4");
 }
 
 void registerSwitchInputs() {
+    xTaskCreate(switchEventTask, "switch-events", 3072, 0, 2, &switchTaskHandle);
     for (uint8_t i = 0; i < 4; ++i) {
         // GPIO34/35/39/36 have no internal pull resistors. Each switch needs
         // an external pull-up to 3.3 V and connects its GPIO to GND when pressed.
@@ -51,61 +59,41 @@ void registerSwitchInputs() {
     }
 }
 
-void publishSwitchTimestamp(uint8_t index) {
-    const time_t now = time(nullptr);
-    if (now < 1700000000) {
-        Serial.println("[SWITCH] Ignored press: Colombo time has not synchronised yet");
-        return;
-    }
-
+void switchEventTask(void*) {
     const char* names[4] = {"sw1", "sw2", "sw3", "sw4"};
-    const uint32_t unixTimestamp = static_cast<uint32_t>(now);
-    if (!switchlink.setSensorValue<uint32_t>(names[index], unixTimestamp)) {
-        Serial.print("[SWITCH] Failed to update sensor ");
-        Serial.println(names[index]);
-        return;
-    }
+    for (;;) {
+        uint32_t pendingBits = 0;
+        xTaskNotifyWait(0, 0xFFFFFFFFUL, &pendingBits, portMAX_DELAY);
 
-    struct tm localTime;
-    if (getLocalTime(&localTime, 0)) {
-        char timestampText[24];
-        strftime(timestampText, sizeof(timestampText), "%Y-%m-%d %H:%M:%S", &localTime);
-        Serial.print("[SWITCH] ");
-        Serial.print(names[index]);
-        Serial.print(" falling edge at ");
-        Serial.print(timestampText);
-        Serial.println(" (Asia/Colombo)");
-    } else {
-        Serial.print("[SWITCH] ");
-        Serial.print(names[index]);
-        Serial.print(" falling edge; Unix timestamp: ");
-        Serial.println(static_cast<unsigned long>(unixTimestamp));
-    }
-}
+        for (uint8_t i = 0; i < 4; ++i) {
+            if ((pendingBits & (1UL << i)) == 0) continue;
 
-void processSwitchEvents() {
-    const uint32_t now = millis();
+            timeval now;
+            if (gettimeofday(&now, 0) != 0 || now.tv_sec < 1700000000) {
+                Serial.println("[SWITCH] Ignored press: system time has not synchronised");
+                continue;
+            }
 
-    for (uint8_t i = 0; i < 4; ++i) {
-        bool pending;
-        uint32_t edgeAt;
+            struct tm localTime;
+            if (localtime_r(&now.tv_sec, &localTime) == 0) continue;
 
-        noInterrupts();
-        pending = switchPending[i];
-        edgeAt = switchEdgeAt[i];
-        interrupts();
+            char timestampText[32];
+            char dateTime[24];
+            strftime(dateTime, sizeof(dateTime), "%Y-%m-%d %H:%M:%S", &localTime);
+            snprintf(timestampText, sizeof(timestampText), "%s.%03ld",
+                     dateTime, static_cast<long>(now.tv_usec / 1000));
 
-        if (!pending || static_cast<uint32_t>(now - edgeAt) < SWITCH_DEBOUNCE_MS) {
-            continue;
+            if (!switchlink.setSensorStringValue(names[i], timestampText)) {
+                Serial.print("[SWITCH] Failed to update sensor ");
+                Serial.println(names[i]);
+                continue;
+            }
+
+            Serial.print("[SWITCH] ");
+            Serial.print(names[i]);
+            Serial.print(" last pressed: ");
+            Serial.println(timestampText);
         }
-
-        noInterrupts();
-        const bool unchangedEdge = switchPending[i] && switchEdgeAt[i] == edgeAt;
-        if (unchangedEdge) switchPending[i] = false;
-        interrupts();
-
-        if (!unchangedEdge || digitalRead(SWITCH_PINS[i]) != LOW) continue;
-        publishSwitchTimestamp(i);
     }
 }
 
