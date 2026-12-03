@@ -118,12 +118,14 @@ Credential capacity limits (including the terminating null byte) are 128 bytes f
 
 **Runtime behavior:** `connect()` starts Firebase email/password authentication asynchronously. It returns `true` when the backend was started, not when sign-in has completed. Call `switchlink.loop()` frequently (ideally on every Arduino loop iteration). Use `switchlink.isConnected()` to check whether Firebase authentication is ready.
 
-- Sensors are read and written to `/<device-name>/data/w_<name>` every 1000 ms.
-- Controls are read from `/<device-name>/data/r_<name>` every 1000 ms.
+- On the first authenticated update cycle, sensors are written to `/<device-name>/data/w_<name>` and controls are checked at `/<device-name>/data/r_<name>`.
+- A missing sensor path is created by the first sensor write. A missing control path is created with its registered initial value; existing control values are read and preserved.
 - Control values are dispatched through the existing registry: variables are updated, callbacks are invoked, and `nullptr` registrations store the latest value for `getControlValue()`.
 - Requests are asynchronous and the runtime does not call `delay()` or block while waiting for Firebase. The backend is allocated once on the heap during `connect()`, and FirebaseClient uses internal dynamic task storage; this is not a zero-heap implementation.
 - Boolean values must arrive as JSON booleans. Integer controls require JSON integers and are range-checked. Floating-point controls accept JSON numeric values. Strings, arrays, objects, nulls and out-of-range values are ignored.
-- A sensor registered with a manual `nullptr` source is not published until its first successful `setSensorValue()`.
+- A manually registered sensor (`add<T>(name, nullptr)`) starts at the type default and is published as `0`/`false` without requiring an initial `setSensorValue()` call.
+- Control defaults are taken from the registered variable's value at registration, or are value-initialised for callback and manual registrations (`false`, integer `0`, floating-point `0`). Existing Firebase control values always take precedence.
+- The current public value API supports arithmetic types. `char` is treated as an 8-bit numeric value, not a text string; C++ strings and Firebase string values are not currently supported.
 - This initial backend uses periodic control polling rather than SSE. A caller-owned Arduino `Client` (normally a TLS client such as `WiFiClientSecure`) is used for all requests.
 
 The native host test build uses a backend stub so it can test the portable registration API without Arduino or FirebaseClient. Actual Firebase transport must be built in an Arduino environment and tested against a configured Firebase project.
@@ -202,7 +204,7 @@ Update the value when the application has a new reading:
 switchlink.setSensorValue("ambient", readTemperature());
 ```
 
-The sensor is registered with its `w_ambient` key and explicit `float` type. `readSensor()` returns the manually supplied value after the first successful update; before that, it returns `false`. The source type is deduced automatically. Compatible numeric values are converted to the registered type; floating-point-to-integer, boolean-to-numeric, and out-of-range conversions are rejected.
+The sensor is registered with its `w_ambient` key and explicit `float` type. It starts at `0.0f` and is eligible for publication immediately; later calls to `setSensorValue()` replace that value. The source type is deduced automatically. Compatible numeric values are converted to the registered type; floating-point-to-integer, boolean-to-numeric, and out-of-range conversions are rejected.
 
 ### Sensor registration summary
 
@@ -215,7 +217,7 @@ The sensor is registered with its `w_ambient` key and explicit `float` type. `re
 
 All four forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
 
-Registration and publication are separate operations: adding a sensor registers it with the client. The client publishes its value later through its update cycle; registration itself does not trigger a Firebase write. Registration uses a fixed capacity of 16 sensors per client to avoid dynamic allocation. Names must be unique, non-empty, no longer than 31 characters, and cannot contain Firebase-forbidden key characters. Check `lastSensorRegistrationSucceeded()` after an `.add()` call to detect rejected registrations.
+Registration and publication are separate operations: adding a sensor registers it with the client. The client publishes its initial/current value on its first authenticated update cycle; registration itself does not synchronously trigger a Firebase write. Registration uses a fixed capacity of 16 sensors per client to avoid dynamic allocation. Names must be unique, non-empty, no longer than 31 characters, and cannot contain Firebase-forbidden key characters. Check `lastSensorRegistrationSucceeded()` after an `.add()` call to detect rejected registrations.
 
 ## Controls
 
@@ -325,7 +327,7 @@ Copy the adjacent `secrets.h.example` to `secrets.h` and fill in your credential
 
 ### Current implementation boundary
 
-Implemented: Firebase email/password authentication, token servicing, asynchronous RTDB sensor writes, asynchronous control polling and dispatch, sensor variable/getter/manual registration, control variable/callback/manual registration, inferred and range-checked manual sensor value conversion, control value reads, fixed-capacity registries, duplicate/invalid-name rejection, generated `w_` and `r_` keys, and native registry tests.
+Implemented: Firebase email/password authentication, token servicing, asynchronous RTDB sensor writes, missing-path initialisation for registered sensors and controls, asynchronous control polling and dispatch, sensor variable/getter/manual registration, control variable/callback/manual registration, inferred and range-checked manual sensor value conversion, control value reads, fixed-capacity registries, duplicate/invalid-name rejection, generated `w_` and `r_` keys, and native registry tests.
 
 Not implemented: SSE-based control subscriptions, labels/units metadata exchange, and an AVR bridge backend. The current backend uses asynchronous 1-second polling for controls.
 ## Native API test
