@@ -14,7 +14,6 @@ SwitchLinkClient switchlink;
 WiFiClientSecure networkClient;
 float voltage = 230.0f;
 bool relayState = false;
-int relayPin = 25;
 
 void setup() {
     networkClient.setInsecure();
@@ -34,8 +33,8 @@ void setup() {
 
     switchlink.controls()
         .add("relay", relayState)
-        .add<bool>("relayCallback", [relayPin](bool enabled) {
-            digitalWrite(relayPin, enabled ? HIGH : LOW);
+        .add<bool>("relayCallback", [](bool enabled) {
+            digitalWrite(25, enabled ? HIGH : LOW);
         })
         .add<bool>("manualRelay", nullptr);
 
