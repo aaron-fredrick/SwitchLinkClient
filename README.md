@@ -2,7 +2,7 @@
 
 An open-source C++ client library for connecting embedded devices to the ThingsInNet SwitchLink mobile application through Firebase Realtime Database.
 
-> **Status:** Initial project scaffold. The public API and backend integration are under development.
+> **Status:** Initial project scaffold. The API is being designed; the examples below describe the intended API and are not yet compilable against the current scaffold.
 
 ## Goals
 
@@ -54,9 +54,98 @@ In the public API, use semantic names such as `voltage` and `relay`. The library
 
 Reference: [SwitchLink Setup Tutorial](https://switchlink.thingsinnet.com/tutorial/).
 
-## Intended API shape
+## Sensor registration
 
-The following is an API direction, not yet a complete implementation:
+Sensors are values produced by the device and published to Firebase for display in the SwitchLink app. Every sensor registration uses the **`w_`** prefix internally.
+
+The intended API supports three registration forms. They are alternatives; use the one that best fits how the application obtains the reading.
+
+### 1. Register a variable
+
+Pass an existing variable by reference:
+
+```cpp
+float voltage = 0.0f;
+
+switchlink
+    .sensors()
+    .add("voltage", voltage);
+```
+
+- The library reads the variable when it prepares a telemetry update.
+- If the application changes `voltage`, the next publication uses the updated value.
+- The variable must remain alive for as long as it is registered. Do not register a temporary or a local variable that goes out of scope.
+- The Firebase key is generated as `w_voltage`.
+
+This is the simplest option when the application already stores sensor readings in variables.
+
+### 2. Register a getter callback with type deduction
+
+Pass a callable that returns the current reading:
+
+```cpp
+switchlink
+    .sensors()
+    .add("voltage", []() {
+        return readVoltage();
+    });
+```
+
+- The library calls the getter when it needs the current value for publication.
+- The return type determines the value type.
+- The getter should be quick and non-blocking. Perform slow sensor conversions or bus transactions elsewhere and return the most recently acquired reading.
+
+Use this when the value is calculated or obtained through an existing function rather than stored in a directly accessible variable.
+
+### 3. Register a getter callback with an explicit type
+
+Specify the value type as a template argument:
+
+```cpp
+switchlink
+    .sensors()
+    .add<float>("voltage", []() {
+        return readVoltage();
+    });
+```
+
+Here, `float` explicitly declares the sensor's value type. This is useful when you want to make the intended serialized type explicit or when the callable's return type cannot be deduced conveniently.
+
+The returned value must be compatible with the declared type. The implementation will validate this contract rather than silently changing the value's meaning.
+
+### Sensor registration summary
+
+| Form | What is passed | How the current value is obtained |
+|---|---|---|
+| `.add("voltage", voltage)` | Variable | Read from the registered variable |
+| `.add("voltage", getter)` | Getter callable | Invoke getter; deduce return type |
+| `.add<float>("voltage", getter)` | Typed getter callable | Invoke getter; use explicit `float` type |
+
+All three forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
+
+Registration and publication are separate operations: adding a sensor registers it with the client. The client publishes its value later through its update cycle; registration itself should not trigger an immediate Firebase write.
+
+## Controls
+
+Controls are values written by the SwitchLink app and consumed by the device. They use the **`r_`** prefix.
+
+The intended API uses an explicit value type and a callback that receives the requested value:
+
+```cpp
+void onRelayCommand(bool requestedState) {
+    // Apply the requested state to the relay hardware.
+}
+
+switchlink
+    .controls()
+    .add<bool>("relay", onRelayCommand);
+```
+
+The library listens for `r_relay` and invokes the callback when a new boolean command is received. Receiving a command does not by itself prove that the hardware successfully applied it; application code remains responsible for handling the hardware operation.
+
+## Intended end-to-end API shape
+
+The following combines the configuration concepts. It is an API design example, not yet a complete implementation:
 
 ```cpp
 #include <SwitchLinkClient.h>
@@ -64,10 +153,13 @@ The following is an API direction, not yet a complete implementation:
 SwitchLinkClient switchlink;
 
 float voltage = 0.0f;
-bool relayState = false;
 
-void onRelayCommand(bool state) {
-    // Apply the requested state to the hardware.
+float readCurrent() {
+    return getCurrentFromSensor();
+}
+
+void onRelayCommand(bool requestedState) {
+    digitalWrite(RELAY_PIN, requestedState ? HIGH : LOW);
 }
 
 void setup() {
@@ -79,9 +171,8 @@ void setup() {
             .email(FIREBASE_USER_EMAIL)
             .password(FIREBASE_USER_PASSWORD)
         .sensors()
-            .add("voltage", voltage)       // Publishes as w_voltage
-            .label("Line Voltage")
-            .unit("V")
+            .add("voltage", voltage) // Publishes as w_voltage
+            .add<float>("current", readCurrent) // Publishes as w_current
         .controls()
             .add<bool>("relay", onRelayCommand) // Receives as r_relay
         .connect();
@@ -92,7 +183,7 @@ void loop() {
 }
 ```
 
-The final API may adjust chaining boundaries to keep builder lifetimes and ownership clear. Labels and units are local metadata unless SwitchLink is confirmed to consume a documented metadata format.
+The final API may adjust chaining boundaries to keep builder lifetimes and ownership clear. Labels and units are local registration metadata unless SwitchLink is confirmed to consume a documented metadata format.
 
 ## Planned structure
 
