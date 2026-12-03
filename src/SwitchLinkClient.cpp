@@ -42,6 +42,10 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
         entry.readGetter(entry.getter, value);
         return true;
     }
+    if (entry.usesManualValue) {
+        value = entry.manualValue;
+        return true;
+    }
     return false;
 }
 
@@ -63,6 +67,11 @@ bool SwitchLinkClient::applyControlValue(size_t index, const SwitchLinkValue& va
     }
     if (entry.invokeCallback != 0) {
         entry.invokeCallback(entry.callback.bytes, value);
+        return true;
+    }
+    if (entry.usesManualValue) {
+        entry.manualValue = value;
+        entry.hasManualValue = true;
         return true;
     }
     return false;
@@ -90,6 +99,9 @@ bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType typ
     entry.info.firebaseKey[sizeof(entry.info.firebaseKey) - 1] = '\0';
     entry.info.type = type;
     entry.reference = reference;
+    entry.manualValue = SwitchLinkValue();
+    entry.usesManualValue = reference == 0 && writer == 0 && invoker == 0;
+    entry.hasManualValue = false;
     entry.writeReference = writer;
     entry.invokeCallback = invoker;
     ++controlCount_;
@@ -124,10 +136,36 @@ bool SwitchLinkClient::addSensorEntry(const char* name, SwitchLinkValueType type
     entry.info.firebaseKey[sizeof(entry.info.firebaseKey) - 1] = '\0';
     entry.info.type = type;
     entry.reference = reference;
+    entry.manualValue = SwitchLinkValue();
+    entry.usesManualValue = reference == 0 && readReference == 0 && getter == 0 && readGetter == 0;
     entry.readReference = readReference;
     entry.getter = getter;
     entry.readGetter = readGetter;
     ++sensorCount_;
     lastSensorRegistrationSucceeded_ = true;
     return true;
+}
+
+bool SwitchLinkClient::setManualSensorValue(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value) {
+    if (name == 0) return false;
+    for (size_t i = 0; i < sensorCount_; ++i) {
+        SensorEntry& entry = sensors_[i];
+        if (strcmp(entry.info.name, name) != 0) continue;
+        if (!entry.usesManualValue || entry.info.type != type) return false;
+        entry.manualValue = value;
+        return true;
+    }
+    return false;
+}
+
+bool SwitchLinkClient::getManualControlValue(const char* name, SwitchLinkValueType type, SwitchLinkValue& value) const {
+    if (name == 0) return false;
+    for (size_t i = 0; i < controlCount_; ++i) {
+        const ControlEntry& entry = controls_[i];
+        if (strcmp(entry.info.name, name) != 0) continue;
+        if (!entry.usesManualValue || !entry.hasManualValue || entry.info.type != type) return false;
+        value = entry.manualValue;
+        return true;
+    }
+    return false;
 }
