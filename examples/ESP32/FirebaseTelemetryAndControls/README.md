@@ -1,6 +1,15 @@
-# ESP32 GPIO13, switch timestamp and SwitchLink control test (PlatformIO)
+# ESP32 switch timestamp and SwitchLink control example
 
-This example tests four falling-edge switch inputs, four timestamp telemetry sensors, and one Firebase-controlled LED. Polling and SSE use separate source files and PlatformIO environments.
+This PlatformIO example registers four switch-timestamp sensors and two Firebase boolean controls (the GPIO13 LED and GPIO25 relay). Polling and SSE use the same application source; the PlatformIO environment selects the control transport.
+
+## Source organisation
+
+- `src/FirebaseTelemetryAndControls.h`: application entry-point declarations only.
+- `src/FirebaseTelemetryAndControls.cpp`: application implementation, GPIO/ISR handling, FreeRTOS task, sensor/control registration and Firebase setup.
+- `src/main.cpp`: Arduino `setup()` and `loop()` forwarding to the application.
+- `src/pretest_led.cpp`: standalone GPIO13 LED pre-test, selected only by its dedicated environment.
+
+The application implementation and global objects are kept in the `.cpp` file, not defined in the public header.
 
 ## Running PlatformIO
 
@@ -12,11 +21,15 @@ Use the included `pio.ps1` wrapper:
 & ".\pio.ps1" run -e esp32dev_sse
 ```
 
-Or run from the repository root:
+Run these commands from this example directory:
 
 ```powershell
-pio -d examples/ESP32/FirebaseTelemetryAndControls run -e esp32dev
+pio run -e esp32dev
+pio run -e esp32dev -t upload
+pio device monitor -b 115200
 ```
+
+If starting at the repository root, first change into `examples/ESP32/FirebaseTelemetryAndControls`.
 
 ## Switch wiring
 
@@ -46,7 +59,7 @@ Each sensor contains a readable local timestamp string, for example `2026-12-04 
 
 ## Polling example
 
-`main_polling.cpp` uses periodic Firebase control polling:
+The default `esp32dev` environment uses periodic Firebase control polling:
 
 ```powershell
 & ".\pio.ps1" run -e esp32dev
@@ -56,7 +69,7 @@ Each sensor contains a readable local timestamp string, for example `2026-12-04 
 
 ## SSE example
 
-`main_sse.cpp` defines `SWITCHLINK_USE_SSE` in the source file and uses a dedicated TLS stream client:
+The `esp32dev_sse` environment defines `SWITCHLINK_USE_SSE` through PlatformIO build flags and uses a dedicated TLS stream client:
 
 ```powershell
 & ".\pio.ps1" run -e esp32dev_sse
@@ -64,9 +77,14 @@ Each sensor contains a readable local timestamp string, for example `2026-12-04 
 & ".\pio.ps1" device monitor -b 115200
 ```
 
-Both applications register the same boolean callback control, `r_led`. Change it under `/devicePowerMonitor/data` to JSON boolean `true` or `false` to drive GPIO13 HIGH or LOW. The callback prints `[CONTROL] led: ON/OFF` when the value changes.
+Both transport modes register these controls under `/devicePowerMonitor/data`:
 
-Both modes publish `w_sw1` through `w_sw4` on switch presses. Sensor publishing is independent of the control transport.
+| Firebase key | Type | GPIO | Behaviour |
+|---|---|---:|---|
+| `r_led` | Boolean | 13 | `true` drives HIGH; `false` drives LOW |
+| `r_relay` | Boolean | 25 | Active-low relay: `true` drives LOW (energised); `false` drives HIGH (de-energised) |
+
+The relay output is initialised HIGH during startup so it begins de-energised. The application also publishes `w_sw1` through `w_sw4` when the corresponding switches are pressed. Sensor publishing is independent of the control transport.
 
 ## GPIO LED pre-test
 
