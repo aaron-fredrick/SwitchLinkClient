@@ -2,8 +2,11 @@
 
 SwitchLinkClient::SwitchLinkClient()
     : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false),
-      firebaseApiKey_(), firebaseDatabaseUrl_(), firebaseEmail_(), firebasePassword_(),
       firebaseNetworkClient_(0), firebaseConfigMask_(0), lastFirebaseConfigurationSucceeded_(false) {
+    firebaseApiKey_[0] = '\0';
+    firebaseDatabaseUrl_[0] = '\0';
+    firebaseEmail_[0] = '\0';
+    firebasePassword_[0] = '\0';
 }
 
 SwitchLinkClient& SwitchLinkClient::begin(const char* deviceName) {
@@ -37,8 +40,8 @@ bool SwitchLinkClient::firebaseConfigurationComplete() const {
 bool SwitchLinkClient::setFirebaseString(char* destination, size_t capacity, const char* value, uint8_t fieldMask) {
     firebaseConfigMask_ = static_cast<uint8_t>(firebaseConfigMask_ & ~fieldMask);
     lastFirebaseConfigurationSucceeded_ = false;
-    if (value == 0 || value[0] == '\\0') {
-        destination[0] = '\\0';
+    if (value == 0 || value[0] == '\0') {
+        destination[0] = '\0';
         return false;
     }
     const size_t length = strlen(value);
@@ -54,7 +57,6 @@ bool SwitchLinkClient::setFirebaseString(char* destination, size_t capacity, con
 
 void SwitchLinkClient::setFirebaseNetworkClient(Client& networkClient) {
     firebaseNetworkClient_ = &networkClient;
-    lastFirebaseConfigurationSucceeded_ = true;
 }
 
 SwitchLinkFirebaseBuilder& SwitchLinkFirebaseBuilder::apiKey(const char* value) {
