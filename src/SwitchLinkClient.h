@@ -39,6 +39,20 @@ union SwitchLinkValue {
     SwitchLinkValue() : uint64Value(0) {}
 };
 
+class SwitchLinkControlValue {
+public:
+    SwitchLinkControlValue()
+        : value_(), type_(SwitchLinkValueType::Boolean), valid_(false) {}
+    SwitchLinkControlValue(const SwitchLinkValue& value, SwitchLinkValueType type, bool valid)
+        : value_(value), type_(type), valid_(valid) {}
+    bool isValid() const { return valid_; }
+    template <typename T> operator T() const;
+private:
+    SwitchLinkValue value_;
+    SwitchLinkValueType type_;
+    bool valid_;
+};
+
 struct SwitchLinkSensorInfo {
     char name[32];
     char firebaseKey[34];
@@ -145,10 +159,8 @@ public:
     typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
     setSensorValue(const char* name, T value);
 
-    // Read the latest value received for a control registered with nullptr.
-    template <typename T>
-    typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
-    getControlValue(const char* name, T& value) const;
+    // Return a typed conversion proxy for the latest value received by a manual control.
+    SwitchLinkControlValue getControlValue(const char* name) const;
     size_t controlCount() const;
     bool controlInfo(size_t index, SwitchLinkControlInfo& info) const;
     bool applyControlValue(size_t index, const SwitchLinkValue& value);
@@ -204,7 +216,7 @@ private:
     bool addReferenceControl(const char* name, void* reference, SwitchLinkValueType type, void (*writer)(void*, const SwitchLinkValue&));
     bool addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&));
     bool setManualSensorValue(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value);
-    bool getManualControlValue(const char* name, SwitchLinkValueType type, SwitchLinkValue& value) const;
+    bool getManualControlValue(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const;
 
     bool addReferenceSensor(const char* name, const void* reference,
                             SwitchLinkValueType type,
