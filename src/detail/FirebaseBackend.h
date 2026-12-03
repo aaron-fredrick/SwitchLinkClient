@@ -18,6 +18,7 @@ public:
     void begin();
     void loop();
     bool ready();
+    const char* lastError() const;
 
 private:
     static const uint32_t UPDATE_INTERVAL_MS = 1000;
@@ -27,12 +28,14 @@ private:
     UserAuth auth_;
     FirebaseApp app_;
     RealtimeDatabase database_;
+    AsyncResult authResult_;
     AsyncResult sensorResults_[SwitchLinkClient::MAX_SENSORS];
     AsyncResult controlResults_[SwitchLinkClient::MAX_CONTROLS];
     bool sensorPending_[SwitchLinkClient::MAX_SENSORS];
     bool controlPending_[SwitchLinkClient::MAX_CONTROLS];
     uint32_t lastUpdateMs_;
     bool started_;
+    char lastError_[128];
 
     void processSensorResults();
     void processControlResults();
@@ -44,6 +47,7 @@ private:
                             SwitchLinkValue& output) const;
     void finishSensor(size_t index);
     void finishControl(size_t index);
+    void captureError(AsyncResult& result);
 };
 #else
 // Host-side stub keeps the portable registry/native tests independent of Arduino
@@ -55,5 +59,6 @@ public:
     void begin() {}
     void loop() {}
     bool ready() { return false; }
+    const char* lastError() const { return "Firebase backend is unavailable in native host builds"; }
 };
 #endif
