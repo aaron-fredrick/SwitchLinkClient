@@ -208,6 +208,7 @@ private:
     friend class SwitchLinkSensorBuilder;
     friend class SwitchLinkControlBuilder;
     friend class SwitchLinkFirebaseBuilder;
+    friend class SwitchLinkFirebaseBackend;
 
     union CallbackStorage {
         long double alignment;
