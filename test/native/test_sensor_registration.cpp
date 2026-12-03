@@ -140,5 +140,13 @@ int main() {
     bool directRelay = manualTest.getControlValue("remoteRelay");
     assert(directRelay);
 
+    SwitchLinkControlValue explicitlyTyped = manualTest.getControlValue<bool>("remoteRelay");
+    assert(explicitlyTyped.isValid());
+    bool explicitlyTypedRelay = explicitlyTyped;
+    assert(explicitlyTypedRelay);
+
+    SwitchLinkControlValue wrongType = manualTest.getControlValue<int>("remoteRelay");
+    assert(!wrongType.isValid());
+
     return 0;
 }
