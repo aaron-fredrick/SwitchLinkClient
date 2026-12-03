@@ -51,9 +51,19 @@ SwitchLink allows users to assign display names and units in the app. Do not inv
 
 FirebaseClient-specific code belongs behind an internal backend interface. The application supplies a caller-owned Arduino `Client` network/TLS instance through the Firebase builder, following FirebaseClient 2.x's network-independent design. The initial public builder stores API key, database URL, email, password and a non-owning network-client pointer in fixed-capacity storage.
 
-The Firebase configuration builder is implemented. The RTDB backend is still planned to use `FirebaseApp`, `UserAuth`, `RealtimeDatabase`, a request client, and a dedicated stream client for SSE. A stream rooted at `/<device-name>/data` can dispatch changes to registered `r_` controls, subject to validation against FirebaseClient stream behavior.
+The Arduino backend is implemented with Mobizt FirebaseClient 2.2.13. It creates a `UserAuth` email/password session, services token renewal and async work through `FirebaseApp::loop()`, and uses one caller-owned Arduino `Client` through `AsyncClientClass`.
 
-Polling may be added as a non-blocking fallback if a target cannot sustain SSE.
+- Sensors are published asynchronously to `/<device-name>/data/w_<name>`.
+- Controls are polled asynchronously from `/<device-name>/data/r_<name>`.
+- The default update interval is 1000 ms.
+- Incoming values are checked against the registered scalar type and integer range before they reach `applyControlValue()`.
+- The backend uses fixed arrays of `AsyncResult` objects sized to the registry capacities. FirebaseClient itself uses internal dynamic task storage.
+- `connect()` starts the backend and authentication without blocking. `isConnected()` becomes true when FirebaseClient reports the app ready.
+- `firebaseError()` exposes the latest authentication or request error text.
+
+The first backend uses polling rather than SSE. This intentionally avoids requiring a second TLS client and makes the initial integration usable with the single `.client(...)` setting. SSE can be added later as an optimization, without changing the sensor/control registration API.
+
+Native host builds use a stub backend so registry tests do not need Arduino or FirebaseClient headers. A successful native `connect()` test verifies configuration plumbing only; it does not verify Firebase networking.
 
 ## Platform strategy
 
