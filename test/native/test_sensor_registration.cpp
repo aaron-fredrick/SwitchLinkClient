@@ -228,6 +228,10 @@ int main() {
     assert(!sensorReadTest.getSensorValue<double>("live").isValid());
     assert(!sensorReadTest.getSensorValue("missing").isValid());
     assert(!sensorReadTest.getSensorValue("text").isValid());
+    char textRead[16];
+    assert(sensorReadTest.getSensorStringValue("text", textRead, sizeof(textRead)));
+    assert(strcmp(textRead, "ready") == 0);
+    assert(!sensorReadTest.getSensorStringValue("missing", textRead, sizeof(textRead)));
 
     // Local control updates use the same registered variable/callback/manual dispatch.
     SwitchLinkClient localControlTest;
