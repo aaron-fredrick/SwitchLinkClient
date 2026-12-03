@@ -34,6 +34,8 @@ private:
     AsyncResult controlResults_[SwitchLinkClient::MAX_CONTROLS];
     bool sensorPending_[SwitchLinkClient::MAX_SENSORS];
     bool controlPending_[SwitchLinkClient::MAX_CONTROLS];
+    SwitchLinkValue lastControlValues_[SwitchLinkClient::MAX_CONTROLS];
+    bool hasLastControlValue_[SwitchLinkClient::MAX_CONTROLS];
     uint32_t lastUpdateMs_;
     bool started_;
     char lastError_[128];
