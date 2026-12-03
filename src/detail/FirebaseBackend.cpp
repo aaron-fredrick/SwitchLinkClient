@@ -26,7 +26,7 @@ void SwitchLinkFirebaseBackend::begin() {
     started_ = true;
 }
 
-bool SwitchLinkFirebaseBackend::ready() const {
+bool SwitchLinkFirebaseBackend::ready() {
     return started_ && app_.ready();
 }
 
@@ -146,7 +146,8 @@ bool SwitchLinkFirebaseBackend::decodeControlValue(
     SwitchLinkValueType targetType, RealtimeDatabaseResult& result,
     SwitchLinkValue& output) const {
     const realtime_database_data_type sourceType = result.type();
-    const char* raw = result.data().c_str();
+    const String payload = result.data();
+    const char* raw = payload.c_str();
     if (!raw || !*raw || sourceType == realtime_database_data_type_null ||
         sourceType == realtime_database_data_type_json ||
         sourceType == realtime_database_data_type_array ||
