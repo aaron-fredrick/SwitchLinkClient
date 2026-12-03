@@ -173,47 +173,34 @@ Callbacks must return `void`, be trivially copyable and trivially destructible, 
 
 Each client supports up to 16 controls. Names follow Firebase key restrictions, and the library generates `r_<name>` automatically. Check `lastControlRegistrationSucceeded()` after registration to detect a rejected control.
 
-## Intended end-to-end API shape
+## Example application
 
-The following illustrates the intended application shape. Sensor and control registration are implemented locally; Firebase configuration and connection remain planned:
+The following shows the currently implemented registration API. Firebase configuration and connection are not implemented yet.
 
 ```cpp
 #include <SwitchLinkClient.h>
 
 SwitchLinkClient switchlink;
-
 float voltage = 0.0f;
-
-float readCurrent() {
-    return getCurrentFromSensor();
-}
-
-void onRelayCommand(bool requestedState) {
-    digitalWrite(RELAY_PIN, requestedState ? HIGH : LOW);
-}
+bool relayState = false;
 
 void setup() {
-    switchlink
-        .begin("devicePowerMonitor")
-        .firebase()
-            .apiKey(FIREBASE_API_KEY)
-            .databaseUrl(FIREBASE_DATABASE_URL)
-            .email(FIREBASE_USER_EMAIL)
-            .password(FIREBASE_USER_PASSWORD)
-        .sensors()
-            .add("voltage", voltage) // Publishes as w_voltage
-            .add<float>("current", readCurrent) // Publishes as w_current
-        .controls()
-            .add<bool>("relay", onRelayCommand) // Receives as r_relay
-        .connect();
+    switchlink.begin("devicePowerMonitor");
+
+    switchlink.sensors()
+        .add("voltage", voltage);
+
+    switchlink.controls()
+        .add("relay", relayState)
+        .add<bool>("emergencyStop", [](bool active) {
+            if (active) stopMotor();
+        });
 }
 
 void loop() {
     switchlink.loop();
 }
 ```
-
-The builder API is still evolving. Labels and units are local registration metadata unless SwitchLink is confirmed to consume a documented metadata format.
 
 ### Current implementation boundary
 
