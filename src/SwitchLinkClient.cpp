@@ -237,32 +237,3 @@ bool SwitchLinkClient::addSensorEntry(
     return true;
 }
 
-template <typename T>
-T SwitchLinkClient::extractValue(const SwitchLinkValue& value) {
-    typedef typename std::remove_cv<T>::type ValueT;
-    if (std::is_same<ValueT, bool>::value) return static_cast<T>(value.booleanValue);
-    if (std::is_floating_point<ValueT>::value) {
-        return static_cast<T>(sizeof(ValueT) == sizeof(float) ? static_cast<double>(value.floatValue) : value.doubleValue);
-    }
-    if (std::is_signed<ValueT>::value) {
-        if (sizeof(ValueT) == 1) return static_cast<T>(value.int8Value);
-        if (sizeof(ValueT) == 2) return static_cast<T>(value.int16Value);
-        if (sizeof(ValueT) == 4) return static_cast<T>(value.int32Value);
-        return static_cast<T>(value.int64Value);
-    }
-    if (sizeof(ValueT) == 1) return static_cast<T>(value.uint8Value);
-    if (sizeof(ValueT) == 2) return static_cast<T>(value.uint16Value);
-    if (sizeof(ValueT) == 4) return static_cast<T>(value.uint32Value);
-    return static_cast<T>(value.uint64Value);
-}
-
-template <typename T>
-void SwitchLinkClient::writeControlReference(void* destination, const SwitchLinkValue& value) {
-    *static_cast<T*>(destination) = extractValue<T>(value);
-}
-
-template <typename T, typename Callback>
-void SwitchLinkClient::invokeControlCallback(void* callback, const SwitchLinkValue& value) {
-    Callback* callable = static_cast<Callback*>(callback);
-    (*callable)(extractValue<T>(value));
-}
