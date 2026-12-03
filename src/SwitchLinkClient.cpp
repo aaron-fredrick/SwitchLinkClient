@@ -42,7 +42,7 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
         entry.readGetter(entry.getter, value);
         return true;
     }
-    if (entry.usesManualValue) {
+    if (entry.usesManualValue && entry.hasManualValue) {
         value = entry.manualValue;
         return true;
     }
@@ -138,6 +138,7 @@ bool SwitchLinkClient::addSensorEntry(const char* name, SwitchLinkValueType type
     entry.reference = reference;
     entry.manualValue = SwitchLinkValue();
     entry.usesManualValue = reference == 0 && readReference == 0 && getter == 0 && readGetter == 0;
+    entry.hasManualValue = false;
     entry.readReference = readReference;
     entry.getter = getter;
     entry.readGetter = readGetter;
@@ -153,6 +154,7 @@ bool SwitchLinkClient::setManualSensorValue(const char* name, SwitchLinkValueTyp
         if (strcmp(entry.info.name, name) != 0) continue;
         if (!entry.usesManualValue || entry.info.type != type) return false;
         entry.manualValue = value;
+        entry.hasManualValue = true;
         return true;
     }
     return false;
