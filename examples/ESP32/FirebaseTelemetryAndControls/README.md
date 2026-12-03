@@ -29,14 +29,14 @@ pio -d examples/ESP32/FirebaseTelemetryAndControls run -e esp32dev
 
 GPIO34, GPIO35, GPIO39 and GPIO36 are input-only and have no internal pull-up or pull-down resistors. For each switch, install an external 10 kΩ pull-up from the GPIO to 3.3 V and connect the switch between the GPIO and GND. Idle is HIGH; pressing pulls LOW and produces a FALLING edge. Do not apply 5 V to these pins.
 
-The firmware uses GPIO interrupts and a 35 ms debounce interval. It confirms the input remains LOW before accepting the press. Each accepted press updates the corresponding telemetry sensor:
+The firmware uses falling-edge GPIO interrupts. The switches are assumed to have hardware debouncing, so no software debounce is applied. Each minimal IRAM ISR notifies one dedicated FreeRTOS task using an ISR-safe task notification. The task formats the press time as local `YYYY-MM-DD HH:MM:SS.mmm` text and updates the corresponding SwitchLink string sensor:
 
 - S1 → `w_sw1`
 - S2 → `w_sw2`
 - S3 → `w_sw3`
 - S4 → `w_sw4`
 
-Each sensor contains a Unix timestamp in seconds (UTC epoch). The ESP32 clock is configured for `Asia/Colombo` (UTC+05:30), and Serial Monitor prints the timestamp in Colombo local time. NTP synchronisation is required before a press can be timestamped.
+Each sensor contains a readable local timestamp string, for example `2026-12-04 01:50:32.427`. The ESP32 clock is configured for `Asia/Colombo` (UTC+05:30). NTP synchronisation is required before a press can be timestamped. SwitchLinkClient string telemetry currently supports manually updated strings up to 63 characters.
 
 ## Firebase setup
 
