@@ -211,7 +211,7 @@ The sensor is registered with its `w_ambient` key and explicit `float` type. `re
 | `.add("voltage", voltage)` | Variable | Read from the registered variable |
 | `.add("voltage", getter)` | Getter callable | Invoke getter; deduce return type |
 | `.add<float>("voltage", getter)` | Typed getter callable | Invoke getter; use explicit `float` type |
-| `.add<float>("ambient", nullptr)` | Type only | Set later with `setSensorValue<float>()` |
+| `.add<float>("ambient", nullptr)` | Type only | Set later with `setSensorValue("ambient", value)` |
 
 All four forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
 
