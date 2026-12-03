@@ -159,6 +159,16 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
     return false;
 }
 
+bool SwitchLinkClient::getSensorStringValue(
+    const char* name, char* destination, size_t capacity) const {
+    if (name == 0) return false;
+    for (size_t i = 0; i < sensorCount_; ++i) {
+        if (strcmp(sensors_[i].info.name, name) != 0) continue;
+        return readSensorString(i, destination, capacity);
+    }
+    return false;
+}
+
 SwitchLinkSensorValue SwitchLinkClient::getSensorValue(const char* name) const {
     SwitchLinkValue value;
     SwitchLinkValueType type = SwitchLinkValueType::Boolean;
