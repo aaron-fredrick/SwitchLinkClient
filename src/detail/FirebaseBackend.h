@@ -16,7 +16,7 @@ public:
                               const char* email, const char* password);
     void begin();
     void loop();
-    bool ready() const;
+    bool ready();
 
 private:
     static const uint32_t UPDATE_INTERVAL_MS = 1000;
