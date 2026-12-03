@@ -208,7 +208,13 @@ if (relayCommand.isValid()) {
 bool relayCommand = switchlink.getControlValue("remoteRelay");
 ```
 
-Check `isValid()` before conversion when an update may not have arrived. An invalid proxy converts to a value-initialized result such as `false` or `0`. The API does not poll Firebase itself; the backend integration must call the existing control-dispatch path when an update arrives.
+You can also specify the expected type explicitly:
+
+```cpp
+SwitchLinkControlValue relayCommand = switchlink.getControlValue<bool>("remoteRelay");
+```
+
+With `<T>`, the library checks that the requested type matches the type established during registration. A mismatch produces an invalid proxy. Without `<T>`, the proxy's conversion is inferred from the destination variable. In both forms, check `isValid()` before using the value; an invalid proxy converts to a value-initialized result such as `false` or `0`. The API does not poll Firebase itself; the backend integration must call the existing control-dispatch path when an update arrives.
 
 ### Control dispatch boundary
 
@@ -247,7 +253,7 @@ void loop() {
 
 ### Current implementation boundary
 
-Implemented: `begin()`, sensor variable/getter/manual registration, control variable/callback/manual registration, typed manual sensor updates and proxy-based manual control reads, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
+Implemented: `begin()`, sensor variable/getter/manual registration, control variable/callback/manual registration, typed manual sensor updates and inferred or explicitly typed manual control reads, fixed-capacity registration, duplicate/invalid-name rejection, generated `w_` and `r_` keys, type metadata, local sensor reads and local control dispatch.
 
 Not implemented yet: Firebase authentication/connection, RTDB writes, periodic scheduling, live `r_` subscriptions, labels/units storage, and AVR bridge support. `connect()` currently performs configuration validation only; it does not open a network connection.
 
