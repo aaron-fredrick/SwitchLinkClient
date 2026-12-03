@@ -209,5 +209,42 @@ int main() {
     SwitchLinkControlValue wrongType = manualTest.getControlValue<int>("remoteRelay");
     assert(!wrongType.isValid());
 
+    // Named sensor reads work with variable, getter and manually stored sensors.
+    SwitchLinkClient sensorReadTest;
+    float liveSensor = 12.5f;
+    sensorReadTest.sensors()
+        .add("live", liveSensor)
+        .add("calculated", []() { return 18.25; })
+        .add<int>("manual", nullptr)
+        .addString("text", "ready");
+    float liveRead = sensorReadTest.getSensorValue("live");
+    assert(liveRead == 12.5f);
+    liveSensor = 13.0f;
+    assert(static_cast<float>(sensorReadTest.getSensorValue<float>("live")) == 13.0f);
+    double calculatedRead = sensorReadTest.getSensorValue("calculated");
+    assert(calculatedRead == 18.25);
+    assert(sensorReadTest.getSensorValue<int>("manual").isValid());
+    assert(static_cast<int>(sensorReadTest.getSensorValue("manual")) == 0);
+    assert(!sensorReadTest.getSensorValue<double>("live").isValid());
+    assert(!sensorReadTest.getSensorValue("missing").isValid());
+    assert(!sensorReadTest.getSensorValue("text").isValid());
+
+    // Local control updates use the same registered variable/callback/manual dispatch.
+    SwitchLinkClient localControlTest;
+    bool localRelay = false;
+    int callbackResult = 0;
+    localControlTest.controls()
+        .add("relay", localRelay)
+        .add<int>("callback", [&callbackResult](int value) { callbackResult = value; })
+        .add<bool>("manual", nullptr);
+    assert(localControlTest.setControlValue("relay", true));
+    assert(localRelay);
+    assert(localControlTest.setControlValue("callback", 42));
+    assert(callbackResult == 42);
+    assert(localControlTest.setControlValue("manual", true));
+    assert(static_cast<bool>(localControlTest.getControlValue("manual")));
+    assert(!localControlTest.setControlValue("relay", 1));
+    assert(!localControlTest.setControlValue("missing", true));
+
     return 0;
 }
