@@ -125,7 +125,7 @@ Credential capacity limits (including the terminating null byte) are 128 bytes f
 - Boolean values must arrive as JSON booleans. Integer controls require JSON integers and are range-checked. Floating-point controls accept JSON numeric values. Strings, arrays, objects, nulls and out-of-range values are ignored.
 - A manually registered sensor (`add<T>(name, nullptr)`) starts at the type default and is published as `0`/`false` without requiring an initial `setSensorValue()` call.
 - Control defaults are taken from the registered variable's value at registration, or are value-initialised for callback and manual registrations (`false`, integer `0`, floating-point `0`). Existing Firebase control values always take precedence.
-- The current public value API supports arithmetic types. `char` is treated as an 8-bit numeric value, not a text string; C++ strings and Firebase string values are not currently supported.
+- Arithmetic sensor values remain supported. String telemetry is supported for manually updated sensors through `addString()` and `setSensorStringValue()`, with a fixed 63-character payload limit. `char` remains an 8-bit numeric value.
 - This initial backend uses periodic control polling rather than SSE. A caller-owned Arduino `Client` (normally a TLS client such as `WiFiClientSecure`) is used for all requests.
 
 The native host test build uses a backend stub so it can test the portable registration API without Arduino or FirebaseClient. Actual Firebase transport must be built in an Arduino environment and tested against a configured Firebase project.
@@ -382,3 +382,15 @@ Do not commit Firebase API keys, user passwords, Wi-Fi credentials or private ce
 This project is intended to use the MIT License. The copyright holder is deliberately left as a placeholder until ownership is confirmed as either Aaron Fredrick's personal work or company-owned work by Green Stream.
 
 **Before publishing or distributing a release:** replace `[COPYRIGHT HOLDER — CONFIRM OWNERSHIP]` in `LICENSE` with the correct legal copyright holder. Do not treat the placeholder as a final copyright notice.
+
+
+### String telemetry
+
+Register and update a text sensor using the dedicated string API:
+
+```cpp
+switchlink.sensors().addString("lastPressed");
+switchlink.setSensorStringValue("lastPressed", "2026-12-04 01:50:32.427");
+```
+
+String sensors are manually updated, support up to 63 characters plus the null terminator, and are published to Firebase as JSON strings. They do not use the arithmetic `SwitchLinkValue` union or numeric conversion API.
