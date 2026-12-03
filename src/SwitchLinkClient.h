@@ -9,6 +9,7 @@
 
 class SwitchLinkClient;
 class Client;
+class SwitchLinkFirebaseBackend;
 
 enum class SwitchLinkValueType : uint8_t {
     Boolean,
@@ -154,6 +155,9 @@ public:
     static const size_t FIREBASE_PASSWORD_CAPACITY = 128;
 
     SwitchLinkClient();
+    ~SwitchLinkClient();
+    SwitchLinkClient(const SwitchLinkClient&) = delete;
+    SwitchLinkClient& operator=(const SwitchLinkClient&) = delete;
 
     // Set the device root name. This does not connect to Firebase.
     SwitchLinkClient& begin(const char* deviceName);
@@ -168,8 +172,11 @@ public:
     // Process pending network and Firebase work.
     void loop();
 
-    // Currently validates the complete Firebase configuration; networking is not implemented yet.
+    // Starts asynchronous Firebase authentication and RTDB processing.
+    // Returns false only when configuration/backend initialization cannot start.
     bool connect();
+    // True after Firebase authentication is ready; connect() itself is non-blocking.
+    bool isConnected() const;
     bool lastFirebaseConfigurationSucceeded() const;
     bool firebaseConfigurationComplete() const;
 
@@ -277,6 +284,7 @@ private:
     char firebaseEmail_[FIREBASE_EMAIL_CAPACITY];
     char firebasePassword_[FIREBASE_PASSWORD_CAPACITY];
     Client* firebaseNetworkClient_;
+    SwitchLinkFirebaseBackend* firebaseBackend_;
     uint8_t firebaseConfigMask_;
     bool lastFirebaseConfigurationSucceeded_;
 };
