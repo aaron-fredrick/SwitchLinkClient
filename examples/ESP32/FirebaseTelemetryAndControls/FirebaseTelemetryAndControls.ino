@@ -13,6 +13,8 @@ SwitchLinkClient switchlink;
 float voltage = 230.0f;
 bool relayState = false;
 bool reportedReady = false;
+bool lastManualRelay = false;
+bool hasManualRelay = false;
 char lastPrintedError[128] = { 0 };
 uint32_t lastSampleMs = 0;
 
@@ -92,7 +94,13 @@ void loop() {
 
     SwitchLinkControlValue manualRelay = switchlink.getControlValue("manualRelay");
     if (manualRelay.isValid()) {
-        digitalWrite(RELAY_PIN, static_cast<bool>(manualRelay) ? HIGH : LOW);
+        const bool value = static_cast<bool>(manualRelay);
+        if (!hasManualRelay || value != lastManualRelay) {
+            hasManualRelay = true;
+            lastManualRelay = value;
+            Serial.print("manualRelay = ");
+            Serial.println(value ? "true" : "false");
+        }
     }
 
     // Your application can update sensor variables at any time.
