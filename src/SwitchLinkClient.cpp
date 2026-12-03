@@ -42,7 +42,7 @@ bool SwitchLinkClient::connect() {
     return true;
 }
 
-bool SwitchLinkClient::isConnected() const {
+bool SwitchLinkClient::isConnected() {
     return firebaseBackend_ != 0 && firebaseBackend_->ready();
 }
 
