@@ -1,7 +1,7 @@
 #include "SwitchLinkClient.h"
 
 SwitchLinkClient::SwitchLinkClient()
-    : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false) {
+    : deviceName_(0), sensorCount_(0), controlCount_(0), lastSensorRegistrationSucceeded_(false), lastControlRegistrationSucceeded_(false) {
 }
 
 SwitchLinkClient& SwitchLinkClient::begin(const char* deviceName) {
@@ -46,6 +46,7 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
 }
 
 size_t SwitchLinkClient::controlCount() const { return controlCount_; }
+bool SwitchLinkClient::lastControlRegistrationSucceeded() const { return lastControlRegistrationSucceeded_; }
 
 bool SwitchLinkClient::controlInfo(size_t index, SwitchLinkControlInfo& info) const {
     if (index >= controlCount_) return false;
@@ -72,6 +73,7 @@ bool SwitchLinkClient::addReferenceControl(const char* name, void* reference, Sw
 }
 
 bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType type, void* reference, void (*writer)(void*, const SwitchLinkValue&), void (*invoker)(void*, const SwitchLinkValue&)) {
+    lastControlRegistrationSucceeded_ = false;
     if (name == 0 || name[0] == '\0' || strlen(name) > MAX_CONTROL_NAME_LENGTH || controlCount_ >= MAX_CONTROLS) return false;
     for (const char* p = name; *p != '\0'; ++p) {
         if (*p == '.' || *p == '#' || *p == '$' || *p == '[' || *p == ']' || *p == '/') return false;
@@ -91,6 +93,7 @@ bool SwitchLinkClient::addControlEntry(const char* name, SwitchLinkValueType typ
     entry.writeReference = writer;
     entry.invokeCallback = invoker;
     ++controlCount_;
+    lastControlRegistrationSucceeded_ = true;
     return true;
 }
 
