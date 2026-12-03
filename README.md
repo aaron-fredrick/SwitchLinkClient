@@ -16,17 +16,26 @@ An open-source C++ client library for connecting embedded devices to the ThingsI
 - Keep application code independent of Firebase-specific implementation details.
 - Support ESP32, ESP8266, STM32 and other compatible 32-bit Arduino targets where the underlying network and TLS stack are supported.
 
-## Important platform limitation
+## Supported platforms
 
-The current Mobizt **FirebaseClient 2.x** documentation lists ESP8266, ESP32 and 32-bit MCUs as supported, and explicitly excludes Atmel AVR. STM32 support is listed in its Arduino library metadata, but a working network client and TLS implementation are still required.
+SwitchLinkClient's supported-platform scope follows the upstream **Mobizt FirebaseClient 2.x** platform support. We are not claiming support for platforms that FirebaseClient does not support.
 
-Therefore:
+The current FirebaseClient documentation states that it supports **ESP8266, ESP32 and 32-bit MCUs, except Atmel AVR**. Its published Arduino and PlatformIO metadata lists these platform families:
 
-- **ESP32 / ESP8266:** primary targets.
-- **STM32:** target where a supported Arduino core, network interface and TLS client are available.
-- **AVR (Uno / Mega / classic Nano):** not a direct FirebaseClient 2.x target. AVR support will require a network coprocessor/bridge (recommended) or a separately evaluated legacy/REST backend. The library will not claim native AVR Firebase support until it is implemented and tested.
+- ESP32 and ESP8266
+- Atmel SAM / SAMD
+- STM32
+- Teensy
+- RP2040
+- Arduino GIGA and Portenta
+- Arduino Opta
+- Renesas UNO
 
-See the FirebaseClient [supported devices and installation notes](https://github.com/mobizt/FirebaseClient#supported-devices).
+A compatible MCU alone is not sufficient: each board must also have a supported Arduino core and a compatible network and TLS client. Actual SwitchLinkClient support will be confirmed by compiling and testing the relevant board/backend combination.
+
+**Not supported through this FirebaseClient 2.x backend:** Atmel AVR boards, including classic Arduino Uno, Mega and Nano. We will not advertise AVR support unless a separate backend is implemented and tested.
+
+References: FirebaseClient [supported devices](https://github.com/mobizt/FirebaseClient#supported-devices), [Arduino library metadata](https://github.com/mobizt/FirebaseClient/blob/main/library.properties), and [PlatformIO metadata](https://github.com/mobizt/FirebaseClient/blob/main/library.json).
 
 ## SwitchLink data convention
 
