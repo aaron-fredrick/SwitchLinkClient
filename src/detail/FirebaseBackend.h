@@ -46,6 +46,7 @@ private:
     char lastError_[128];
 
     void processSensorResults();
+    void processStreamResult();
     void processControlResults();
     void publishSensor(size_t index);
     void pollControl(size_t index);
