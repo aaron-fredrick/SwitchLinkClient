@@ -74,7 +74,7 @@ public:
     typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorBuilder&>::type
     add(const char* name, const T& value);
 
-    SwitchLinkSensorBuilder& addString(const char* name, const char* initialValue = "") { client_->addStringSensor(name, initialValue); return *this; }
+    SwitchLinkSensorBuilder& addString(const char* name, const char* initialValue = "");
 
     template <typename Getter>
     typename std::enable_if<
