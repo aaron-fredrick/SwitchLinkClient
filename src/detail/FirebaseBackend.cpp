@@ -1,3 +1,4 @@
+#ifdef ARDUINO
 #include "FirebaseBackend.h"
 
 #include <errno.h>
@@ -237,3 +238,5 @@ void SwitchLinkFirebaseBackend::finishControl(size_t index) {
     controlResults_[index].clear();
     controlPending_[index] = false;
 }
+
+#endif // ARDUINO
