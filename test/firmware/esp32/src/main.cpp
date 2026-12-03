@@ -39,7 +39,7 @@ void setup() {
         })
         .add<bool>("manualRelay", nullptr);
 
-    switchlink.setSensorValue<float>("manualTemperature", 24.5f);
+    switchlink.setSensorValue("manualTemperature", 24.5);
     switchlink.connect();
 }
 
