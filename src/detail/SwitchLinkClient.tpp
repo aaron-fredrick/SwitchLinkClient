@@ -129,7 +129,7 @@ SwitchLinkControlBuilder::add(const char* name, T& value) {
     SwitchLinkValue initialValue;
     SwitchLinkClient::assignValue<ValueT>(value, initialValue);
     client_->addControlEntry(name, SwitchLinkClient::valueType<ValueT>(), &value,
-                             &SwitchLinkClient::writeControlReference<ValueT>(), 0, initialValue);
+                             &SwitchLinkClient::writeControlReference<ValueT>, 0, initialValue);
     return *this;
 }
 
