@@ -202,13 +202,22 @@ SwitchLinkClient::setSensorValue(const char* name, T value) {
 }
 
 template <typename T>
-typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
-SwitchLinkClient::getControlValue(const char* name, T& value) const {
-    typedef typename std::remove_cv<T>::type ValueT;
-    SwitchLinkValue encoded;
-    if (!getManualControlValue(name, valueType<ValueT>(), encoded)) {
-        return false;
+SwitchLinkControlValue::operator T() const {
+    static_assert(std::is_arithmetic<T>::value,
+                  "Control values can only be converted to arithmetic types");
+    if (!valid_) return T();
+    switch (type_) {
+        case SwitchLinkValueType::Boolean: return static_cast<T>(value_.booleanValue);
+        case SwitchLinkValueType::Int8: return static_cast<T>(value_.int8Value);
+        case SwitchLinkValueType::UInt8: return static_cast<T>(value_.uint8Value);
+        case SwitchLinkValueType::Int16: return static_cast<T>(value_.int16Value);
+        case SwitchLinkValueType::UInt16: return static_cast<T>(value_.uint16Value);
+        case SwitchLinkValueType::Int32: return static_cast<T>(value_.int32Value);
+        case SwitchLinkValueType::UInt32: return static_cast<T>(value_.uint32Value);
+        case SwitchLinkValueType::Int64: return static_cast<T>(value_.int64Value);
+        case SwitchLinkValueType::UInt64: return static_cast<T>(value_.uint64Value);
+        case SwitchLinkValueType::Float: return static_cast<T>(value_.floatValue);
+        case SwitchLinkValueType::Double: return static_cast<T>(value_.doubleValue);
     }
-    value = extractValue<ValueT>(encoded);
-    return true;
+    return T();
 }
