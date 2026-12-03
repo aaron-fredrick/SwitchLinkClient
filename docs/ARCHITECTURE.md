@@ -57,7 +57,7 @@ The Arduino backend is implemented with Mobizt FirebaseClient 2.2.13. It creates
 - Controls are polled asynchronously from `/<device-name>/data/r_<name>`.
 - The default update interval is 1000 ms.
 - Incoming values are checked against the registered scalar type and integer range before they reach `applyControlValue()`.
-- The backend uses fixed arrays of `AsyncResult` objects sized to the registry capacities. FirebaseClient itself uses internal dynamic task storage.
+- The backend is created once with a nothrow heap allocation during `connect()`. It uses fixed arrays of `AsyncResult` objects sized to the registry capacities; FirebaseClient itself also uses internal dynamic task storage. This is not a zero-heap implementation.
 - `connect()` starts the backend and authentication without blocking. `isConnected()` becomes true when FirebaseClient reports the app ready.
 - `firebaseError()` exposes the latest authentication or request error text.
 
