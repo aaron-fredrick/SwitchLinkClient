@@ -230,7 +230,7 @@ SwitchLinkClient::getSensorValue(const char* name) const {
 template <typename T>
 SwitchLinkControlValue::operator T() const {
     static_assert(std::is_arithmetic<T>::value,
-                  "Control values can only be converted to arithmetic types");
+                  "Numeric value proxies can only be converted to arithmetic types");
     if (!valid_) return T();
     switch (type_) {
         case SwitchLinkValueType::Boolean: return static_cast<T>(value_.booleanValue);
