@@ -49,9 +49,9 @@ SwitchLink allows users to assign display names and units in the app. Do not inv
 
 ## Backend boundary
 
-FirebaseClient-specific code belongs behind an internal backend interface. The application supplies network/TLS client instances, following FirebaseClient 2.x's network-independent design.
+FirebaseClient-specific code belongs behind an internal backend interface. The application supplies a caller-owned Arduino `Client` network/TLS instance through the Firebase builder, following FirebaseClient 2.x's network-independent design. The initial public builder stores API key, database URL, email, password and a non-owning network-client pointer in fixed-capacity storage.
 
-The initial RTDB backend is planned to use `FirebaseApp`, `UserAuth`, `RealtimeDatabase`, a request client, and a dedicated stream client for SSE. A stream rooted at `/<device-name>/data` can dispatch changes to registered `r_` controls, subject to validation against FirebaseClient stream behavior.
+The Firebase configuration builder is implemented. The RTDB backend is still planned to use `FirebaseApp`, `UserAuth`, `RealtimeDatabase`, a request client, and a dedicated stream client for SSE. A stream rooted at `/<device-name>/data` can dispatch changes to registered `r_` controls, subject to validation against FirebaseClient stream behavior.
 
 Polling may be added as a non-blocking fallback if a target cannot sustain SSE.
 
