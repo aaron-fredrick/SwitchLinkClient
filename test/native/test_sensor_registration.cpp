@@ -138,7 +138,7 @@ int main() {
         .add<uint8_t>("smallCount", nullptr)
         .add<int>("wholeCount", nullptr);
     manualTest.controls().add<bool>("remoteRelay", nullptr);
-    assert(manualTest.sensorCount() == 1);
+    assert(manualTest.sensorCount() == 3);
     assert(manualTest.controlCount() == 1);
 
     SwitchLinkSensorInfo manualSensorInfo;
