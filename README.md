@@ -202,7 +202,7 @@ Update the value when the application has a new reading:
 switchlink.setSensorValue("ambient", readTemperature());
 ```
 
-The sensor is registered with its `w_ambient` key and explicit `float` type. `readSensor()` returns the manually supplied value after the first successful update; before that, it returns `false`. The source type is deduced automatically. Compatible numeric values are converted to the registered type; fractional-to-integer, boolean-to-numeric, and out-of-range conversions are rejected.
+The sensor is registered with its `w_ambient` key and explicit `float` type. `readSensor()` returns the manually supplied value after the first successful update; before that, it returns `false`. The source type is deduced automatically. Compatible numeric values are converted to the registered type; floating-point-to-integer, boolean-to-numeric, and out-of-range conversions are rejected.
 
 ### Sensor registration summary
 
