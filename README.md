@@ -217,7 +217,7 @@ if (ambientValue.isValid()) {
 }
 ```
 
-This reads the live registered variable, invokes its getter, or returns its manually stored value. String sensors remain on the dedicated string API and are read by name with `_getSensorValueLocal()` (or by registry index with `readSensorString()`).
+This reads the live registered variable, invokes its getter, or returns its manually stored value. String sensors use the buffer overload `_getSensorValueLocal(name, buffer, capacity)` (or `readSensorString()` by registry index).
 
 ### Sensor registration summary
 
@@ -235,6 +235,8 @@ Registration and publication are separate operations: adding a sensor registers 
 ## Local value accessors
 
 `_getSensorValueLocal(name)` reads arithmetic sensors synchronously and returns a typed value proxy. For string sensors, use the same method name with a caller-owned output buffer: `_getSensorValueLocal(name, buffer, capacity)`. `_setControlValueLocal(name, value)` applies a device-local control update through its registered variable, callback, or manual storage; it does not write to Firebase.
+
+Remote operations are explicitly asynchronous and require an authenticated Firebase backend. `_getSensorValueRemote(name, callback)` reads `w_<name>` and invokes a `void callback(const SwitchLinkRemoteValue&)` function from `switchlink.loop()`. The result exposes `success`, `type`, `value` for arithmetic data, and `text` for string data. `_setControlValueRemote(name, value)` writes the typed value to `r_<name>`; the normal control polling/SSE path subsequently dispatches it to the registered local control. Remote writes do not directly invoke the local callback, preventing duplicate dispatch. One explicit remote operation may be in flight at a time; a call made while that slot is occupied returns `false`. The native backend stub rejects remote requests.
 
 ## Controls
 
