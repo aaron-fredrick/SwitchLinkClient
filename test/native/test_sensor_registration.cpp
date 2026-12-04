@@ -26,6 +26,7 @@ int main() {
     assert(client.firebaseConfigurationComplete());
     assert(client.connect());
     assert(!client.isConnected()); // Native backend stub does not claim a Firebase session.
+    assert(!client._getSensorValueRemote("voltage", 0));
     assert(client.firebaseError() != 0);
 
     Client invalidNetworkClient;
@@ -249,6 +250,7 @@ int main() {
     assert(static_cast<bool>(localControlTest.getControlValue("manual")));
     assert(!localControlTest._setControlValueLocal("relay", 1));
     assert(!localControlTest._setControlValueLocal("missing", true));
+    assert(!localControlTest._setControlValueRemote("relay", true));
 
     return 0;
 }
