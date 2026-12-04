@@ -159,7 +159,7 @@ bool SwitchLinkClient::readSensor(size_t index, SwitchLinkValue& value) const {
     return false;
 }
 
-bool SwitchLinkClient::getSensorStringValue(
+bool SwitchLinkClient::_getSensorValueLocal(
     const char* name, char* destination, size_t capacity) const {
     if (name == 0) return false;
     for (size_t i = 0; i < sensorCount_; ++i) {
@@ -169,7 +169,7 @@ bool SwitchLinkClient::getSensorStringValue(
     return false;
 }
 
-SwitchLinkSensorValue SwitchLinkClient::getSensorValue(const char* name) const {
+SwitchLinkSensorValue SwitchLinkClient::_getSensorValueLocal(const char* name) const {
     SwitchLinkValue value;
     SwitchLinkValueType type = SwitchLinkValueType::Boolean;
     const bool valid = getSensorValueByName(name, value, type);
