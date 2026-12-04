@@ -17,12 +17,12 @@ SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
       streamStarted_(false),
       auth_(apiKey, email, password),
       databaseUrl_(databaseUrl),
-      lastUpdateMs_(0),
-      started_(false),
       remotePending_(false),
       remoteOperation_(0),
       remoteType_(SwitchLinkValueType::Boolean),
-      remoteCallback_(0) {
+      remoteCallback_(0),
+      lastUpdateMs_(0),
+      started_(false) {
     lastError_[0] = '\0';
     memset(sensorPending_, 0, sizeof(sensorPending_));
     memset(controlPending_, 0, sizeof(controlPending_));
