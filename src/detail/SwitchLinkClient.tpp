@@ -259,3 +259,12 @@ SwitchLinkClient::getControlValue(const char* name) const {
     const bool typeMatches = found && registeredType == valueType<ValueT>();
     return SwitchLinkControlValue(value, registeredType, typeMatches);
 }
+
+template <typename T>
+typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
+SwitchLinkClient::_setControlValueRemote(const char* name, T value) {
+    typedef typename std::remove_cv<T>::type ValueT;
+    SwitchLinkValue encoded;
+    assignValue<ValueT>(value, encoded);
+    return requestRemoteControlWrite(name, valueType<ValueT>(), encoded);
+}
