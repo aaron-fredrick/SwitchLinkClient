@@ -11,15 +11,6 @@ class SwitchLinkClient;
 class Client;
 class SwitchLinkFirebaseBackend;
 
-struct SwitchLinkRemoteValue {
-    bool success;
-    SwitchLinkValueType type;
-    SwitchLinkValue value;
-    char text[64];
-    SwitchLinkRemoteValue() : success(false), type(SwitchLinkValueType::Boolean), value() { text[0] = '\0'; }
-    bool isString() const { return type == SwitchLinkValueType::StringValue; }
-};
-typedef void (*SwitchLinkRemoteValueCallback)(const SwitchLinkRemoteValue& result);
 
 enum class SwitchLinkValueType : uint8_t {
     Boolean,
@@ -51,6 +42,16 @@ union SwitchLinkValue {
 
     SwitchLinkValue() : uint64Value(0) {}
 };
+
+struct SwitchLinkRemoteValue {
+    bool success;
+    SwitchLinkValueType type;
+    SwitchLinkValue value;
+    char text[64];
+    SwitchLinkRemoteValue() : success(false), type(SwitchLinkValueType::Boolean), value() { text[0] = '\0'; }
+    bool isString() const { return type == SwitchLinkValueType::StringValue; }
+};
+typedef void (*SwitchLinkRemoteValueCallback)(const SwitchLinkRemoteValue& result);
 
 class SwitchLinkControlValue {
 public:
