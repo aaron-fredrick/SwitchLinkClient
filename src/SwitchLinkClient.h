@@ -194,12 +194,12 @@ public:
     bool sensorInfo(size_t index, SwitchLinkSensorInfo& info) const;
     bool readSensor(size_t index, SwitchLinkValue& value) const;
     bool readSensorString(size_t index, char* destination, size_t capacity) const;
-    bool getSensorStringValue(const char* name, char* destination, size_t capacity) const;
-    SwitchLinkSensorValue getSensorValue(const char* name) const;
+    bool _getSensorValueLocal(const char* name, char* destination, size_t capacity) const;
+    SwitchLinkSensorValue _getSensorValueLocal(const char* name) const;
 
     template <typename T>
     typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorValue>::type
-    getSensorValue(const char* name) const;
+    _getSensorValueLocal(const char* name) const;
     bool setSensorStringValue(const char* name, const char* value);
 
     // Set the current value of a sensor registered with nullptr.
@@ -222,7 +222,7 @@ public:
     // callback, or manual-value storage. This does not write to Firebase.
     template <typename T>
     typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
-    setControlValue(const char* name, T value);
+    _setControlValueLocal(const char* name, T value);
 
     size_t controlCount() const;
     bool controlInfo(size_t index, SwitchLinkControlInfo& info) const;
