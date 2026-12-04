@@ -11,6 +11,16 @@ class SwitchLinkClient;
 class Client;
 class SwitchLinkFirebaseBackend;
 
+struct SwitchLinkRemoteValue {
+    bool success;
+    SwitchLinkValueType type;
+    SwitchLinkValue value;
+    char text[64];
+    SwitchLinkRemoteValue() : success(false), type(SwitchLinkValueType::Boolean), value() { text[0] = '\0'; }
+    bool isString() const { return type == SwitchLinkValueType::StringValue; }
+};
+typedef void (*SwitchLinkRemoteValueCallback)(const SwitchLinkRemoteValue& result);
+
 enum class SwitchLinkValueType : uint8_t {
     Boolean,
     Int8,
@@ -196,6 +206,7 @@ public:
     bool readSensorString(size_t index, char* destination, size_t capacity) const;
     bool _getSensorValueLocal(const char* name, char* destination, size_t capacity) const;
     SwitchLinkSensorValue _getSensorValueLocal(const char* name) const;
+    bool _getSensorValueRemote(const char* name, SwitchLinkRemoteValueCallback callback);
 
     template <typename T>
     typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorValue>::type
@@ -223,6 +234,10 @@ public:
     template <typename T>
     typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
     _setControlValueLocal(const char* name, T value);
+
+    template <typename T>
+    typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
+    _setControlValueRemote(const char* name, T value);
 
     size_t controlCount() const;
     bool controlInfo(size_t index, SwitchLinkControlInfo& info) const;
@@ -289,6 +304,7 @@ private:
                                    SwitchLinkValueType targetType, SwitchLinkValue& target);
     bool getManualControlValue(const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const;
     bool controlInitialValue(size_t index, SwitchLinkValue& value) const;
+    bool requestRemoteControlWrite(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value);
     bool setFirebaseString(char* destination, size_t capacity, const char* value, uint8_t fieldMask);
     void setFirebaseNetworkClient(Client& networkClient);
     void setFirebaseStreamClient(Client& networkClient);
