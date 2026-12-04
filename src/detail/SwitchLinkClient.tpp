@@ -244,6 +244,7 @@ SwitchLinkControlValue::operator T() const {
         case SwitchLinkValueType::UInt64: return static_cast<T>(value_.uint64Value);
         case SwitchLinkValueType::Float: return static_cast<T>(value_.floatValue);
         case SwitchLinkValueType::Double: return static_cast<T>(value_.doubleValue);
+        case SwitchLinkValueType::StringValue: return T();
     }
     return T();
 }
