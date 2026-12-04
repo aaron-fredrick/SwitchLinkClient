@@ -176,6 +176,16 @@ SwitchLinkSensorValue SwitchLinkClient::_getSensorValueLocal(const char* name) c
     return SwitchLinkSensorValue(value, type, valid);
 }
 
+bool SwitchLinkClient::_getSensorValueRemote(const char* name, SwitchLinkRemoteValueCallback callback) {
+    if (name == 0 || callback == 0 || firebaseBackend_ == 0) return false;
+    return firebaseBackend_->requestSensorRead(name, callback);
+}
+
+bool SwitchLinkClient::requestRemoteControlWrite(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value) {
+    if (firebaseBackend_ == 0) return false;
+    return firebaseBackend_->requestControlWrite(name, type, value);
+}
+
 bool SwitchLinkClient::getSensorValueByName(
     const char* name, SwitchLinkValue& value, SwitchLinkValueType& type) const {
     if (name == 0) return false;
