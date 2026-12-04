@@ -209,7 +209,7 @@ SwitchLinkClient::setSensorValue(const char* name, T value) {
 
 template <typename T>
 typename std::enable_if<std::is_arithmetic<T>::value, bool>::type
-SwitchLinkClient::setControlValue(const char* name, T value) {
+SwitchLinkClient::_setControlValueLocal(const char* name, T value) {
     typedef typename std::remove_cv<T>::type ValueT;
     SwitchLinkValue encoded;
     assignValue<ValueT>(value, encoded);
@@ -218,7 +218,7 @@ SwitchLinkClient::setControlValue(const char* name, T value) {
 
 template <typename T>
 typename std::enable_if<std::is_arithmetic<T>::value, SwitchLinkSensorValue>::type
-SwitchLinkClient::getSensorValue(const char* name) const {
+SwitchLinkClient::_getSensorValueLocal(const char* name) const {
     typedef typename std::remove_cv<T>::type ValueT;
     SwitchLinkValue value;
     SwitchLinkValueType registeredType = SwitchLinkValueType::Boolean;
