@@ -19,6 +19,8 @@ public:
     void loop();
     bool ready();
     const char* lastError() const;
+    bool requestSensorRead(const char* name, SwitchLinkRemoteValueCallback callback);
+    bool requestControlWrite(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value);
 
 private:
     static const uint32_t UPDATE_INTERVAL_MS = 1000;
@@ -34,6 +36,11 @@ private:
     RealtimeDatabase database_;
     String databaseUrl_;
     AsyncResult authResult_;
+    AsyncResult remoteResult_;
+    bool remotePending_;
+    uint8_t remoteOperation_;
+    SwitchLinkValueType remoteType_;
+    SwitchLinkRemoteValueCallback remoteCallback_;
     AsyncResult sensorResults_[SwitchLinkClient::MAX_SENSORS];
     AsyncResult controlResults_[SwitchLinkClient::MAX_CONTROLS];
     bool sensorPending_[SwitchLinkClient::MAX_SENSORS];
@@ -45,6 +52,7 @@ private:
     bool started_;
     char lastError_[128];
 
+    void processRemoteResult();
     void processSensorResults();
     void processStreamResult();
     void processControlResults();
@@ -70,5 +78,7 @@ public:
     void loop() {}
     bool ready() { return false; }
     const char* lastError() const { return "Firebase backend is unavailable in native host builds"; }
+    bool requestSensorRead(const char*, SwitchLinkRemoteValueCallback) { return false; }
+    bool requestControlWrite(const char*, SwitchLinkValueType, const SwitchLinkValue&) { return false; }
 };
 #endif
