@@ -209,15 +209,15 @@ The sensor is registered with its `w_ambient` key and explicit `float` type. It 
 Read a registered arithmetic sensor by its semantic name when application logic needs the current value:
 
 ```cpp
-float ambient = switchlink.getSensorValue("ambient");
+float ambient = switchlink._getSensorValueLocal("ambient");
 // Or validate the expected type explicitly:
-SwitchLinkSensorValue ambientValue = switchlink.getSensorValue<float>("ambient");
+SwitchLinkSensorValue ambientValue = switchlink._getSensorValueLocal<float>("ambient");
 if (ambientValue.isValid()) {
     ambient = ambientValue;
 }
 ```
 
-This reads the live registered variable, invokes its getter, or returns its manually stored value. String sensors remain on the dedicated string API and are read by name with `getSensorStringValue()` (or by registry index with `readSensorString()`).
+This reads the live registered variable, invokes its getter, or returns its manually stored value. String sensors remain on the dedicated string API and are read by name with `_getSensorValueLocal()` (or by registry index with `readSensorString()`).
 
 ### Sensor registration summary
 
@@ -231,6 +231,10 @@ This reads the live registered variable, invokes its getter, or returns its manu
 All four forms represent the same SwitchLink telemetry direction. For example, the semantic name `voltage` is published as **`w_voltage`**. The template argument describes the value type; it does not select the SwitchLink prefix.
 
 Registration and publication are separate operations: adding a sensor registers it with the client. The client publishes its initial/current value on its first authenticated update cycle; registration itself does not synchronously trigger a Firebase write. Registration uses a fixed capacity of 16 sensors per client to avoid dynamic allocation. Names must be unique, non-empty, no longer than 31 characters, and cannot contain Firebase-forbidden key characters. Check `lastSensorRegistrationSucceeded()` after an `.add()` call to detect rejected registrations.
+
+## Local value accessors
+
+`_getSensorValueLocal(name)` reads arithmetic sensors synchronously and returns a typed value proxy. For string sensors, use the same method name with a caller-owned output buffer: `_getSensorValueLocal(name, buffer, capacity)`. `_setControlValueLocal(name, value)` applies a device-local control update through its registered variable, callback, or manual storage; it does not write to Firebase.
 
 ## Controls
 
@@ -275,10 +279,10 @@ Callbacks must return `void`, be trivially copyable and trivially destructible, 
 
 ### Device-local control updates
 
-Controls are normally updated by the app through Firebase. A physical button, local automation rule, or safety interlock may also need to change a registered control from firmware. Use `setControlValue()`:
+Controls are normally updated by the app through Firebase. A physical button, local automation rule, or safety interlock may also need to change a registered control from firmware. Use `_setControlValueLocal()`:
 
 ```cpp
-switchlink.setControlValue("relay", true);
+switchlink._setControlValueLocal("relay", true);
 ```
 
 This performs the same registered dispatch as an incoming control update: it writes the registered variable, invokes the callback, or updates the manually stored value. The value must be compatible with the registered type; unsafe conversions and unknown names are rejected. This is a **local device update only**: it does not write to Firebase or change the app-to-device `r_` direction.
@@ -415,7 +419,7 @@ Register and update a text sensor using the dedicated string API:
 char lastPressed[64];
 switchlink.sensors().addString("lastPressed");
 switchlink.setSensorStringValue("lastPressed", "2026-12-04 01:50:32.427");
-switchlink.getSensorStringValue("lastPressed", lastPressed, sizeof(lastPressed));
+switchlink._getSensorValueLocal("lastPressed", lastPressed, sizeof(lastPressed));
 ```
 
 String sensors are manually updated, support up to 63 characters plus the null terminator, and are published to Firebase as JSON strings. They do not use the arithmetic `SwitchLinkValue` union or numeric conversion API.
