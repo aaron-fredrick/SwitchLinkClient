@@ -155,11 +155,11 @@ void SwitchLinkFirebaseBackend::processRemoteResult() {
             if (result.type() == realtime_database_data_type_string) {
                 String payload = result.data();
                 const char* raw = payload.c_str();
-                size_t length = strlen(raw);
-                if (length > sizeof(output.text) - 1) length = sizeof(output.text) - 1;
-                memcpy(output.text, raw, length);
-                output.text[length] = '\0';
-                output.success = true;
+                const size_t length = strlen(raw);
+                if (length < sizeof(output.text)) {
+                    memcpy(output.text, raw, length + 1);
+                    output.success = true;
+                }
             }
         } else {
             output.success = decodeControlValue(remoteType_, result, output.value);
