@@ -181,9 +181,15 @@ bool SwitchLinkClient::_getSensorValueRemote(const char* name, SwitchLinkRemoteV
     return firebaseBackend_->requestSensorRead(name, callback);
 }
 
-bool SwitchLinkClient::requestRemoteControlWrite(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value) {
-    if (firebaseBackend_ == 0) return false;
-    return firebaseBackend_->requestControlWrite(name, type, value);
+bool SwitchLinkClient::requestRemoteControlWrite(const char* name, SwitchLinkValueType sourceType, const SwitchLinkValue& value) {
+    if (firebaseBackend_ == 0 || name == 0) return false;
+    for (size_t i = 0; i < controlCount_; ++i) {
+        if (strcmp(controls_[i].info.name, name) != 0) continue;
+        SwitchLinkValue converted;
+        if (!convertSensorValue(sourceType, value, controls_[i].info.type, converted)) return false;
+        return firebaseBackend_->requestControlWrite(name, controls_[i].info.type, converted);
+    }
+    return false;
 }
 
 bool SwitchLinkClient::getSensorValueByName(
