@@ -238,6 +238,25 @@ Registration and publication are separate operations: adding a sensor registers 
 
 Remote operations are explicitly asynchronous and require an authenticated Firebase backend. `_getSensorValueRemote(name, callback)` reads `w_<name>` and invokes a `void callback(const SwitchLinkRemoteValue&)` function from `switchlink.loop()`. The result exposes `success`, `type`, `value` for arithmetic data, and `text` for string data. `_setControlValueRemote(name, value)` writes the typed value to `r_<name>`; the normal control polling/SSE path subsequently dispatches it to the registered local control. Remote writes do not directly invoke the local callback, preventing duplicate dispatch. One explicit remote operation may be in flight at a time; a call made while that slot is occupied returns `false`. The native backend stub rejects remote requests.
 
+
+
+Example remote read callback:
+
+```cpp
+void onRemoteStatus(const SwitchLinkRemoteValue& result) {
+    if (!result.success) {
+        Serial.println("Remote sensor read failed");
+        return;
+    }
+    if (result.isString()) Serial.println(result.text);
+    else if (result.type == SwitchLinkValueType::Float) Serial.println(result.value.floatValue);
+}
+
+// Call after isConnected() becomes true:
+switchlink._getSensorValueRemote("status", onRemoteStatus);
+switchlink._setControlValueRemote("relay", true);
+```
+
 ## Controls
 
 Controls are values written by the SwitchLink app and consumed by the device. They use the **`r_`** prefix. The control builder supports variable-based and callback-based registration.
