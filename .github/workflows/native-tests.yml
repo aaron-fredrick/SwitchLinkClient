@@ -3,10 +3,11 @@ name: Native API tests
 on:
   push:
     branches:
-      - feature/core-scaffold
+      - main
+      - 'feature/**'
   pull_request:
     branches:
-      - feature/core-scaffold
+      - main
 
 jobs:
   native-cpp11:

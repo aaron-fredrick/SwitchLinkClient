@@ -17,6 +17,10 @@ SwitchLinkFirebaseBackend::SwitchLinkFirebaseBackend(
       streamStarted_(false),
       auth_(apiKey, email, password),
       databaseUrl_(databaseUrl),
+      remotePending_(false),
+      remoteOperation_(0),
+      remoteType_(SwitchLinkValueType::Boolean),
+      remoteCallback_(0),
       lastUpdateMs_(0),
       started_(false) {
     lastError_[0] = '\0';
@@ -51,6 +55,7 @@ void SwitchLinkFirebaseBackend::loop() {
         authResult_.clear();
     }
 
+    processRemoteResult();
     processSensorResults();
     processControlResults();
 
@@ -76,6 +81,95 @@ void SwitchLinkFirebaseBackend::loop() {
     for (size_t i = 0; i < owner_.controlCount(); ++i) {
         if (!controlPending_[i]) pollControl(i);
     }
+}
+
+
+bool SwitchLinkFirebaseBackend::requestSensorRead(const char* name, SwitchLinkRemoteValueCallback callback) {
+    if (!ready() || remotePending_ || name == 0 || callback == 0) return false;
+    SwitchLinkSensorInfo info;
+    bool found = false;
+    for (size_t i = 0; i < owner_.sensorCount(); ++i) {
+        if (owner_.sensorInfo(i, info) && strcmp(info.name, name) == 0) { found = true; break; }
+    }
+    if (!found) return false;
+    const String path = String("/") + owner_.deviceName() + "/data/" + info.firebaseKey;
+    remoteType_ = info.type;
+    remoteCallback_ = callback;
+    remoteOperation_ = 1;
+    database_.get(asyncClient_, path, remoteResult_);
+    remotePending_ = true;
+    return true;
+}
+
+bool SwitchLinkFirebaseBackend::requestControlWrite(const char* name, SwitchLinkValueType type, const SwitchLinkValue& value) {
+    if (!ready() || remotePending_ || name == 0) return false;
+    SwitchLinkControlInfo info;
+    bool found = false;
+    for (size_t i = 0; i < owner_.controlCount(); ++i) {
+        if (owner_.controlInfo(i, info) && strcmp(info.name, name) == 0) { found = true; break; }
+    }
+    if (!found || info.type != type) return false;
+    const String path = String("/") + owner_.deviceName() + "/data/" + info.firebaseKey;
+    switch (type) {
+        case SwitchLinkValueType::Boolean: database_.set<bool>(asyncClient_, path, value.booleanValue, remoteResult_); break;
+        case SwitchLinkValueType::Int8: database_.set<int8_t>(asyncClient_, path, value.int8Value, remoteResult_); break;
+        case SwitchLinkValueType::UInt8: database_.set<uint8_t>(asyncClient_, path, value.uint8Value, remoteResult_); break;
+        case SwitchLinkValueType::Int16: database_.set<int16_t>(asyncClient_, path, value.int16Value, remoteResult_); break;
+        case SwitchLinkValueType::UInt16: database_.set<uint16_t>(asyncClient_, path, value.uint16Value, remoteResult_); break;
+        case SwitchLinkValueType::Int32: database_.set<int32_t>(asyncClient_, path, value.int32Value, remoteResult_); break;
+        case SwitchLinkValueType::UInt32: database_.set<uint32_t>(asyncClient_, path, value.uint32Value, remoteResult_); break;
+        case SwitchLinkValueType::Int64: database_.set<int64_t>(asyncClient_, path, value.int64Value, remoteResult_); break;
+        case SwitchLinkValueType::UInt64: database_.set<uint64_t>(asyncClient_, path, value.uint64Value, remoteResult_); break;
+        case SwitchLinkValueType::Float: database_.set<float>(asyncClient_, path, value.floatValue, remoteResult_); break;
+        case SwitchLinkValueType::Double: database_.set<double>(asyncClient_, path, value.doubleValue, remoteResult_); break;
+        default: return false;
+    }
+    remoteType_ = type;
+    remoteCallback_ = 0;
+    remoteOperation_ = 2;
+    remotePending_ = true;
+    return true;
+}
+
+void SwitchLinkFirebaseBackend::processRemoteResult() {
+    if (!remotePending_) return;
+    if (remoteResult_.isError()) {
+        captureError(remoteResult_);
+        if (remoteCallback_ != 0) {
+            SwitchLinkRemoteValue failed;
+            failed.type = remoteType_;
+            remoteCallback_(failed);
+        }
+        remoteResult_.clear();
+        remotePending_ = false;
+        remoteOperation_ = 0;
+        remoteCallback_ = 0;
+        return;
+    }
+    if (remoteResult_.available() == 0) return;
+    if (remoteOperation_ == 1 && remoteCallback_ != 0) {
+        RealtimeDatabaseResult& result = remoteResult_.to<RealtimeDatabaseResult>();
+        SwitchLinkRemoteValue output;
+        output.type = remoteType_;
+        if (remoteType_ == SwitchLinkValueType::StringValue) {
+            if (result.type() == realtime_database_data_type_string) {
+                String payload = result.data();
+                const char* raw = payload.c_str();
+                const size_t length = strlen(raw);
+                if (length < sizeof(output.text)) {
+                    memcpy(output.text, raw, length + 1);
+                    output.success = true;
+                }
+            }
+        } else {
+            output.success = decodeControlValue(remoteType_, result, output.value);
+        }
+        remoteCallback_(output);
+    }
+    remoteResult_.clear();
+    remotePending_ = false;
+    remoteOperation_ = 0;
+    remoteCallback_ = 0;
 }
 
 void SwitchLinkFirebaseBackend::processStreamResult() {

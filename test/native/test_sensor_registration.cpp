@@ -26,6 +26,7 @@ int main() {
     assert(client.firebaseConfigurationComplete());
     assert(client.connect());
     assert(!client.isConnected()); // Native backend stub does not claim a Firebase session.
+    assert(!client._getSensorValueRemote("voltage", 0));
     assert(client.firebaseError() != 0);
 
     Client invalidNetworkClient;
@@ -217,21 +218,21 @@ int main() {
         .add("calculated", []() { return 18.25; })
         .add<int>("manual", nullptr)
         .addString("text", "ready");
-    float liveRead = sensorReadTest.getSensorValue("live");
+    float liveRead = sensorReadTest._getSensorValueLocal("live");
     assert(liveRead == 12.5f);
     liveSensor = 13.0f;
-    assert(static_cast<float>(sensorReadTest.getSensorValue<float>("live")) == 13.0f);
-    double calculatedRead = sensorReadTest.getSensorValue("calculated");
+    assert(static_cast<float>(sensorReadTest._getSensorValueLocal<float>("live")) == 13.0f);
+    double calculatedRead = sensorReadTest._getSensorValueLocal("calculated");
     assert(calculatedRead == 18.25);
-    assert(sensorReadTest.getSensorValue<int>("manual").isValid());
-    assert(static_cast<int>(sensorReadTest.getSensorValue("manual")) == 0);
-    assert(!sensorReadTest.getSensorValue<double>("live").isValid());
-    assert(!sensorReadTest.getSensorValue("missing").isValid());
-    assert(!sensorReadTest.getSensorValue("text").isValid());
+    assert(sensorReadTest._getSensorValueLocal<int>("manual").isValid());
+    assert(static_cast<int>(sensorReadTest._getSensorValueLocal("manual")) == 0);
+    assert(!sensorReadTest._getSensorValueLocal<double>("live").isValid());
+    assert(!sensorReadTest._getSensorValueLocal("missing").isValid());
+    assert(!sensorReadTest._getSensorValueLocal("text").isValid());
     char textRead[16];
-    assert(sensorReadTest.getSensorStringValue("text", textRead, sizeof(textRead)));
+    assert(sensorReadTest._getSensorValueLocal("text", textRead, sizeof(textRead)));
     assert(strcmp(textRead, "ready") == 0);
-    assert(!sensorReadTest.getSensorStringValue("missing", textRead, sizeof(textRead)));
+    assert(!sensorReadTest._getSensorValueLocal("missing", textRead, sizeof(textRead)));
 
     // Local control updates use the same registered variable/callback/manual dispatch.
     SwitchLinkClient localControlTest;
@@ -241,14 +242,15 @@ int main() {
         .add("relay", localRelay)
         .add<int>("callback", [&callbackResult](int value) { callbackResult = value; })
         .add<bool>("manual", nullptr);
-    assert(localControlTest.setControlValue("relay", true));
+    assert(localControlTest._setControlValueLocal("relay", true));
     assert(localRelay);
-    assert(localControlTest.setControlValue("callback", 42));
+    assert(localControlTest._setControlValueLocal("callback", 42));
     assert(callbackResult == 42);
-    assert(localControlTest.setControlValue("manual", true));
+    assert(localControlTest._setControlValueLocal("manual", true));
     assert(static_cast<bool>(localControlTest.getControlValue("manual")));
-    assert(!localControlTest.setControlValue("relay", 1));
-    assert(!localControlTest.setControlValue("missing", true));
+    assert(!localControlTest._setControlValueLocal("relay", 1));
+    assert(!localControlTest._setControlValueLocal("missing", true));
+    assert(!localControlTest._setControlValueRemote("relay", true));
 
     return 0;
 }
